@@ -35,12 +35,12 @@ pnpm sync:archive   # 从 wonderland workspace 同步最新日志到 days/
 
 `scripts/deploy.sh`（cron 调用）：sync archive → install → build → `vercel deploy --prod`。需要 `VERCEL_TOKEN`。也可以 push 到 main 让 Vercel 自动构建。
 
-## 设计系统：午夜梦境 / Midnight Wonderland
+## 设计系统：思维碰撞观测站 / Collision Observatory
 
-dark-first 双主题（`data-theme` + localStorage `wonderland-theme`，默认跟随系统）。设计 token 全部在 `src/layouts/BaseLayout.astro` 的全局样式里：
+dark-first 双主题（`data-theme` + localStorage `wonderland-theme`，默认暗色）。全局 token、导航、背景与页脚样式位于 `src/styles/global.css`：
 
-- 暗色基底 `#0B0A12`，accent 是极光渐变（紫 `#A78BFA` → 青 `#67E8F9`，点缀玫瑰 `#F9A8D4`）
-- 亮色为晨曦纸白（暖白底 + 深紫 accent）
-- 字体：标题 Newsreader（italic 点缀）+ Noto Serif SC 900，正文 Inter + Noto Sans SC，编号/日期 JetBrains Mono
-- 全局底层是手写 2D canvas 极光（`#aurora-canvas`，缓慢漂移的光带 + 星野；`prefers-reduced-motion` 静态化，页面隐藏时暂停）
-- 滚动显现用 `data-reveal` 属性 + `--rd` 阶梯延迟（IntersectionObserver）
+- 暗色基底 `#080B0A`，以荧光黄绿 `#CEFA67` 表示火花信号，以青色 `#77E4D0` 标记连接与证据；亮色为纸白与深墨绿
+- 字体：英文与数字 Space Grotesk，正文 Noto Sans SC，标题 Noto Serif SC，坐标与元数据 IBM Plex Mono
+- 视觉语言来自观测仪器：坐标网格、交叉轨道、信号刻度和实验编号；最新一期的真实领域与约束直接进入首页轨道图
+- 首页按「最新观测 → 碰撞坐标 → 视觉显影 → 时间索引」组织；文章页使用粘性碰撞目录，评分只保留意外与可行动度
+- 滚动显现用 `data-reveal` + `--rd` 阶梯延迟；轨道动画与显现均遵循 `prefers-reduced-motion`
