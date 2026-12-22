@@ -207,8 +207,9 @@ const highlightLong = (issue.highlight || '').length > 200;
   .issue-body .issue-preface { margin: 16px 0; color: var(--ink-2); }
   .issue-body .issue-preface [data-kind] { display: none; }
   .chapter { display: flex; gap: 16px; align-items: start; margin: 48px 0 24px; }
-  .chapter h2 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.6vw, 2rem); }
+  .chapter h2 { font-family: var(--font-serif); font-size: clamp(1.35rem, 2.2vw, 1.75rem); font-weight: 700; }
   .chapter-kicker, .chapter-constraint { color: var(--ink-3); font-size: 0.8125rem; }
+  .chapter-constraint { margin-top: 8px; max-width: 42em; }
   .issue-body blockquote { margin: 16px 0; padding: 12px 16px; border-left: 2px solid var(--rule-strong); background: var(--paper-2); font-family: var(--font-serif); }
   .spark-card { margin: 0 0 48px; padding: 16px; border: 1px solid var(--rule); border-radius: 2px; background: var(--card); scroll-margin-top: 80px; }
   .spark-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--ink-3); font-size: 0.8125rem; }
@@ -217,7 +218,7 @@ const highlightLong = (issue.highlight || '').length > 200;
   .spark-card .spark-title { position: relative; margin: 12px 0; font-family: var(--font-serif); font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.5; }
   .spark-anchor { margin-left: 8px; color: var(--ink-3); opacity: 0; }
   .spark-card:hover .spark-anchor, .spark-anchor:focus-visible { opacity: 1; }
-  .spark-origin { color: var(--ink-2); font-size: 0.8125rem; }
+  .spark-origin { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; color: var(--ink-2); font-size: 0.8125rem; }
   .spark-figure { margin: 16px 0 8px; background: var(--paper-2); aspect-ratio: 3 / 2; }
   .spark-figure img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
   .plate-caption, .spark-visual { font-family: var(--font-kai); color: var(--ink-2); }
@@ -230,7 +231,7 @@ const highlightLong = (issue.highlight || '').length > 200;
   .spark-refs-block { margin-top: 16px; }
   .spark-refs-block h4 { font-size: 0.8125rem; color: var(--ink-3); }
   .spark-refs { margin: 8px 0 0; padding: 0; list-style: none; }
-  .spark-refs li { margin: 8px 0; color: var(--ink-2); font-size: 0.8125rem; }
+  .spark-refs li { margin: 8px 0; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.55; overflow-wrap: anywhere; }
   .spark-refs .ref-id { margin-right: 6px; color: var(--seal); font-family: var(--font-mono); font-size: 0.75rem; }
   .spark-refs-block:not(.is-open) .is-extra { display: none; }
   .issue-review { margin: 48px 0; padding: 24px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-family: var(--font-serif); }
@@ -239,14 +240,27 @@ const highlightLong = (issue.highlight || '').length > 200;
   .image-viewer img { width: 100%; max-height: 80vh; object-fit: contain; }
   .viewer-close { float: right; margin-bottom: 8px; }
 
-  @media (min-width: 1200px) {
-    .issue-page { display: grid; grid-template-columns: 160px minmax(0, 680px) 260px; gap: 24px; align-items: start; }
+  @media (min-width: 1280px) {
+    .issue-page { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; align-items: start; }
     .issue-head, .issue-picks, .extra-brief, .issue-review, .issue-nav { grid-column: 1 / -1; }
     .issue-toc { position: sticky; top: 80px; display: grid; margin: 0; }
-    .issue-body { grid-column: 2; }
-    .spark-card { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 0 16px; }
+    .issue-body {
+      display: grid;
+      grid-template-columns: minmax(0, 40em) minmax(240px, 280px);
+      column-gap: 24px;
+      align-items: start;
+    }
+    .issue-body > * { grid-column: 1 / -1; }
+    .spark-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+      grid-template-columns: subgrid;
+      grid-column: 1 / -1;
+      gap: 0 24px;
+      align-items: start;
+    }
     .spark-card > :not(.spark-refs-block) { grid-column: 1; }
-    .spark-refs-block { grid-column: 2; grid-row: 1 / span 8; margin-top: 0; }
+    .spark-refs-block { grid-column: 2; grid-row: 1 / span 99; margin-top: 0; align-self: start; }
     .spark-refs-block .is-extra, .refs-more { display: revert; }
   }
   @media (max-width: 800px) {

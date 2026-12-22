@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CollisionSeal from '../../components/CollisionSeal.astro';
+import CollisionPair from '../../components/CollisionPair.astro';
 import IssueCover from '../../components/IssueCover.astro';
 import SparkRow from '../../components/SparkRow.astro';
 import FamilyBar from '../../components/FamilyBar.astro';
@@ -57,6 +58,16 @@ const sizes = ['xs', 'sm', 'md', 'lg'] as const;
       ))}
       <p style="margin-bottom:8px;color:var(--ink-3);font-size:0.8125rem;">最长领域名</p>
       <CollisionSeal a={longestField} b={sampleGroups[0].b} size="lg" />
+    </section>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">领域对开</h2>
+      {sampleGroups.map((group) => (
+        <div style="display:grid;gap:16px;margin-bottom:24px;">
+          <CollisionPair a={group.a} b={group.b} variant="stack" />
+          <CollisionPair a={group.a} b={group.b} variant="inline" />
+        </div>
+      ))}
     </section>
 
     <section>

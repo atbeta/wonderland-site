@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CollisionSeal from '../components/CollisionSeal.astro';
+import CollisionPair from '../components/CollisionPair.astro';
 import SparkRow from '../components/SparkRow.astro';
 import IssueCover from '../components/IssueCover.astro';
 import { getIssues, getFields } from '../lib/issues';
@@ -33,7 +34,7 @@ const past = issues.slice(1, 9);
         {latest.groups.map((group) => (
           <a class="collision" href={`/days/${latest.slug}/#collision-${group.index}`}>
             <CollisionSeal a={group.a} b={group.b} size="md" />
-            <strong>{group.a.name} × {group.b.name}</strong>
+            <strong><CollisionPair a={group.a} b={group.b} variant="stack" linked={false} /></strong>
             <span class="constraint-label">约束</span>
             <span class="constraint">{group.constraint}</span>
           </a>
@@ -47,7 +48,7 @@ const past = issues.slice(1, 9);
         <h2>本期目录</h2>
         {latest.groups.map((group) => (
           <div class="catalog-group">
-            <p>{group.a.short} × {group.b.short}</p>
+            <p><CollisionPair a={group.a} b={group.b} variant="inline" linked={false} short /></p>
             {latest.sparks.filter((spark) => spark.groupId === group.id).map((spark) => (
               <SparkRow spark={spark} href={`/days/${latest.slug}/#spark-${spark.n}`} a={group.a} b={group.b} />
             ))}
@@ -88,7 +89,8 @@ const past = issues.slice(1, 9);
   .lede { max-width: 38em; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .collisions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0; }
   .collision { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--rule); background: var(--card); }
-  .collision strong { font-family: var(--font-serif); }
+  .collision strong { font-family: var(--font-serif); font-weight: 700; }
+  .collision .pair-stack .pair-field { font-size: 1.05rem; }
   .constraint { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-2); font-size: 0.875rem; }
   .read-issue { display: inline-block; padding: 8px 16px; border: 1px solid var(--seal); color: var(--seal); }
   .catalog { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; }

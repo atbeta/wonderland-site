@@ -24,6 +24,16 @@ function firstChar(text) {
   return [...String(text || '')][0] || '';
 }
 
+function pairHtml(a, b, variant = 'inline') {
+  const field = (item) =>
+    `<a class="pair-field field-link" href="/fields/${encodeURI(item.slug)}/">${escapeHtml(item.name)}</a>`;
+  const join =
+    variant === 'stack'
+      ? `<span class="pair-join"><span class="visually-hidden">碰撞</span><i aria-hidden="true"></i><b aria-hidden="true">×</b><i aria-hidden="true"></i></span>`
+      : `<span class="pair-join"><span class="visually-hidden">碰撞</span><b aria-hidden="true">×</b></span>`;
+  return `<span class="pair pair-${variant}">${field(a)}${join}${field(b)}</span>`;
+}
+
 function sealHtml(a, b, size, groupId) {
   const compact = size === 'xs' || size === 'sm';
   const labelA = compact ? firstChar(a.short) : a.short;
@@ -83,7 +93,7 @@ export default function rehypeDayHeadings() {
             `<header class="chapter" id="collision-${n}">` +
               sealHtml(a, b, 'lg', id) +
               `<div><p class="chapter-kicker">组合 ${escapeHtml(id)}</p>` +
-              `<h2><a class="field-link" href="/fields/${encodeURI(a.slug)}/">${escapeHtml(a.name)}</a> × <a class="field-link" href="/fields/${encodeURI(b.slug)}/">${escapeHtml(b.name)}</a></h2>` +
+              `<h2>${pairHtml(a, b, 'stack')}</h2>` +
               (constraint ? `<p class="chapter-constraint">${escapeHtml(constraint)}</p>` : '') +
               `</div></header>`
           );
@@ -149,7 +159,7 @@ export default function rehypeDayHeadings() {
             raw(
               `<h3 class="spark-title" id="spark-title-${n}">${escapeHtml(title)}<a class="spark-anchor" href="#spark-${n}" aria-label="链接到火花 ${n}">#</a></h3>`
             ),
-            raw(`<p class="spark-origin">采自 <a class="field-link" href="/fields/${encodeURI(a.slug)}/">${escapeHtml(a.name)}</a> × <a class="field-link" href="/fields/${encodeURI(b.slug)}/">${escapeHtml(b.name)}</a></p>`),
+            raw(`<p class="spark-origin">采自 ${pairHtml(a, b, 'inline')}</p>`),
             raw(plate),
             lede ? raw(`<p class="spark-lede">${lede}</p>`) : null,
             todo ? raw(`<p class="spark-todo">${todo}</p>`) : null,

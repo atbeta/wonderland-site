@@ -47,7 +47,11 @@ for (const occurrence of field.occurrences) {
         const issue = issues.find((item) => item.slug === occurrence.issue);
         return (
           <article class="occurrence">
-            <p><a href={`/days/${occurrence.issue}/#collision-${occurrence.groupIndex}`}>{occurrence.date}</a> × {occurrence.other.name}</p>
+            <p class="occurrence-pair">
+              <a href={`/days/${occurrence.issue}/#collision-${occurrence.groupIndex}`}>{occurrence.date}</a>
+              <span>对撞</span>
+              <a href={`/fields/${occurrence.other.slug}/`}>{occurrence.other.name}</a>
+            </p>
             <p class="constraint">{occurrence.constraint}</p>
             {issue && occurrence.sparkNs.map((n) => {
               const spark = issue.sparks.find((item) => item.n === n);
@@ -67,4 +71,6 @@ for (const occurrence of field.occurrences) {
   .kicker, .meta, .constraint { color: var(--ink-3); font-size: 0.8125rem; }
   .partners { padding-left: 1.2em; }
   .occurrence { padding: 16px 0; border-top: 1px solid var(--rule); }
+  .occurrence-pair { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+  .occurrence-pair span { color: var(--seal); font-size: 0.8125rem; }
 </style>

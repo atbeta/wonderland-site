@@ -1,0 +1,44 @@
+---
+interface FieldLike {
+  name: string;
+  slug: string;
+  short?: string;
+}
+
+interface Props {
+  a: FieldLike;
+  b: FieldLike;
+  variant?: 'inline' | 'stack';
+  linked?: boolean;
+  short?: boolean;
+}
+
+const { a, b, variant = 'inline', linked = true, short = false } = Astro.props;
+const labelA = short ? (a.short || a.name) : a.name;
+const labelB = short ? (b.short || b.name) : b.name;
+---
+
+<span class={`pair pair-${variant}`}>
+  {linked ? (
+    <a class="pair-field field-link" href={`/fields/${encodeURI(a.slug)}/`}>{labelA}</a>
+  ) : (
+    <span class="pair-field">{labelA}</span>
+  )}
+  <span class="pair-join">
+    <span class="visually-hidden">碰撞</span>
+    {variant === 'stack' ? (
+      <>
+        <i aria-hidden="true"></i>
+        <b aria-hidden="true">×</b>
+        <i aria-hidden="true"></i>
+      </>
+    ) : (
+      <b aria-hidden="true">×</b>
+    )}
+  </span>
+  {linked ? (
+    <a class="pair-field field-link" href={`/fields/${encodeURI(b.slug)}/`}>{labelB}</a>
+  ) : (
+    <span class="pair-field">{labelB}</span>
+  )}
+</span>

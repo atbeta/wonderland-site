@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CollisionSeal from '../components/CollisionSeal.astro';
+import CollisionPair from '../components/CollisionPair.astro';
 import { getIssue } from '../lib/issues';
 
 const issue = await getIssue('2026-12-19');
@@ -33,7 +34,7 @@ const group = issue?.groups[0];
             <span>意外 {spark.scores.surprise} · 具体 {spark.scores.concreteness} · 可行 {spark.scores.actionability}</span>
           </header>
           <h2>{spark.title}</h2>
-          <p>采自 {group.a.name} × {group.b.name}</p>
+          <p class="spark-origin">采自 <CollisionPair a={group.a} b={group.b} /></p>
           {spark.image && <img src={spark.image} alt={spark.title} />}
           {spark.visual && <p class="visual">{spark.visual}</p>}
           <p>{spark.lede}</p>
