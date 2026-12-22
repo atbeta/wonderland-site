@@ -1,81 +1,118 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CollisionSeal from '../components/CollisionSeal.astro';
+import { getIssue } from '../lib/issues';
+
+const issue = await getIssue('2026-12-19');
+const spark = issue?.sparks.find((item) => item.n === 1);
+const group = issue?.groups[0];
 ---
 
 <BaseLayout title="实验说明 — Wonderland" description="Wonderland 如何通过领域碰撞、约束命题与文献锚定，持续产生跨领域灵感。">
   <article class="about container">
     <header class="about-hero">
-      <div data-reveal>
-        <p class="section-index">ABOUT THE EXPERIMENT</p>
-        <h1>给思想制造<br />一次<span>意外</span>。</h1>
-        <p class="about-lede">
-          熟悉的领域各自沿着轨道运行。Wonderland 做的，是让两条轨道交叉，
-          再用一个约束改变它们的方向。
-        </p>
-      </div>
-      <div class="about-symbol" data-reveal style="--rd:100ms" aria-hidden="true">
-        <svg viewBox="0 0 360 360" fill="none">
-          <circle cx="180" cy="180" r="142" class="symbol-guide" />
-          <ellipse cx="180" cy="180" rx="146" ry="58" transform="rotate(-35 180 180)" />
-          <ellipse cx="180" cy="180" rx="146" ry="58" transform="rotate(35 180 180)" />
-          <path d="M180 24v312M24 180h312" class="symbol-guide" />
-        </svg>
-        <span>✦</span>
-        <small>UNLIKELY<br />CONNECTIONS<br />OBSERVED HERE</small>
-      </div>
+      <p class="section-index">ABOUT THE EXPERIMENT</p>
+      <h1>给思想制造<br />一次<span>意外</span>。</h1>
+      <p class="about-lede">
+        熟悉的领域各自沿着轨道运行。Wonderland 做的，是让两条轨道交叉，
+        再用一个约束改变它们的方向。
+      </p>
     </header>
 
-    <section class="formula" data-reveal>
+    <section class="formula">
       <p>THE COLLISION FORMULA</p>
       <div><span>领域 A</span><i>×</i><span>领域 B</span><i>+</i><span>一个约束</span><i>=</i><strong>思想火花</strong></div>
     </section>
 
+    {spark && group && (
+      <section class="specimen">
+        <article class="spark-card">
+          <header class="spark-head">
+            <span class="spark-catalog">{spark.catalog}</span>
+            <span>{spark.family}</span>
+            <span>意外 {spark.scores.surprise} · 具体 {spark.scores.concreteness} · 可行 {spark.scores.actionability}</span>
+          </header>
+          <h2>{spark.title}</h2>
+          <p>采自 {group.a.name} × {group.b.name}</p>
+          {spark.image && <img src={spark.image} alt={spark.title} />}
+          {spark.visual && <p class="visual">{spark.visual}</p>}
+          <p>{spark.lede}</p>
+          <p class="todo">{spark.todo}</p>
+          <ol>
+            {spark.refs.map((ref) => <li>{ref}</li>)}
+          </ol>
+        </article>
+        <ul class="callouts">
+          <li>采集地</li>
+          <li>图版</li>
+          <li>连接点</li>
+          <li>如果要做</li>
+          <li>出处</li>
+          <li>评分</li>
+        </ul>
+      </section>
+    )}
+
     <section class="about-section">
-      <header data-reveal>
+      <header>
         <p class="section-index">01 / METHOD</p>
         <h2>一场碰撞如何发生</h2>
       </header>
       <ol class="method-list">
-        <li data-reveal>
+        <li>
           <span class="method-num">01</span>
-          <div><h3>选择两个遥远领域</h3><p>让活字印刷遇见进化生物学，让声景生态遇见城市交通。距离越远，越可能出现未被注意的结构呼应。</p></div>
+          <div>
+            {group && <CollisionSeal a={group.a} b={group.b} size="sm" />}
+            <h3>选择两个遥远领域</h3>
+            <p>让活字印刷遇见进化生物学，让声景生态遇见城市交通。距离越远，越可能出现未被注意的结构呼应。</p>
+          </div>
           <span class="method-code">SELECT</span>
         </li>
-        <li data-reveal>
+        <li>
           <span class="method-num">02</span>
-          <div><h3>加入一条约束命题</h3><p>如果身份只能依靠一个不可替换的标记？如果城市里的每种声音都必须明码标价？限制让惯性思维失效。</p></div>
+          <div>
+            <blockquote>如果身份只能依靠一个不可替换的标记？</blockquote>
+            <h3>加入一条约束命题</h3>
+            <p>如果身份只能依靠一个不可替换的标记？如果城市里的每种声音都必须明码标价？限制让惯性思维失效。</p>
+          </div>
           <span class="method-code">CONSTRAIN</span>
         </li>
-        <li data-reveal>
+        <li>
           <span class="method-num">03</span>
-          <div><h3>为连接寻找证据</h3><p>检索论文、实验与真实系统。连接必须落在可核验的事实上，而不只是修辞上的相似。</p></div>
+          <div>
+            <h3>为连接寻找证据</h3>
+            <p>检索论文、实验与真实系统。连接必须落在可核验的事实上，而不只是修辞上的相似。</p>
+          </div>
           <span class="method-code">ANCHOR</span>
         </li>
-        <li data-reveal>
+        <li>
           <span class="method-num">04</span>
-          <div><h3>筛选并显影</h3><p>保留足够意外、足够具体或可以立即动手验证的火花，再把其中一部分转译为视觉隐喻。</p></div>
+          <div>
+            <h3>筛选并显影</h3>
+            <p>保留足够意外、足够具体或可以立即动手验证的火花，再把其中一部分转译为视觉隐喻。</p>
+          </div>
           <span class="method-code">DEVELOP</span>
         </li>
       </ol>
     </section>
 
     <section class="about-section reading-section">
-      <header data-reveal>
+      <header>
         <p class="section-index">02 / READING SIGNALS</p>
         <h2>一张卡片，读这三件事</h2>
       </header>
       <div class="reading-grid">
-        <article data-reveal>
+        <article>
           <span>01 / CONNECTION</span>
           <h3>连接点</h3>
           <p>两个领域真正共享的结构是什么？这是每张卡片的主体，也是最值得停留的部分。</p>
         </article>
-        <article data-reveal style="--rd:70ms">
+        <article>
           <span>02 / SIGNAL</span>
           <h3>意外与可行动度</h3>
           <p>意外指数标记认知偏移，可行动度标记它离一次真实实验还有多远。数值是路标，不是排名。</p>
         </article>
-        <article data-reveal style="--rd:140ms">
+        <article>
           <span>03 / EVIDENCE</span>
           <h3>证据锚点</h3>
           <p>参考文献默认折叠。想继续追溯时展开，即可沿着论文与 DOI 回到事实现场。</p>
@@ -84,11 +121,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </section>
 
     <section class="about-section principles">
-      <header data-reveal>
+      <header>
         <p class="section-index">03 / SELECTION</p>
         <h2>被保留的火花</h2>
       </header>
-      <div class="principle-copy" data-reveal>
+      <div class="principle-copy">
         <p>它们可能令人意外，可能足够具体，也可能在读完之后让人立刻想画出一张草图。</p>
         <p>有些火花会长大为装置、方法或长文；有些只负责改变一次观看世界的角度。两者都值得被记录。</p>
         <a href="/">进入观测时间索引 <span>↗</span></a>
@@ -98,71 +135,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style>
-  .about { padding-top: clamp(4rem, 8vw, 7rem); }
-  .about-hero { display: grid; grid-template-columns: 1.25fr 0.75fr; align-items: center; gap: 4rem; min-height: 480px; }
-  .about-hero h1 { margin-top: 1.25rem; font-family: var(--font-serif); font-size: clamp(3.25rem, 7vw, 6.5rem); font-weight: 900; line-height: 1.2; letter-spacing: -0.06em; }
-  .about-hero h1 span { color: var(--signal); }
-  .about-lede { max-width: 36rem; margin-top: 2rem; color: var(--text-muted); font-size: 1rem; line-height: 2; }
-  .about-symbol { position: relative; aspect-ratio: 1; }
-  .about-symbol svg { width: 100%; height: 100%; stroke: var(--border-strong); stroke-width: 0.8; animation: about-orbit 80s linear infinite; }
-  .about-symbol .symbol-guide { stroke: var(--border); stroke-dasharray: 2 7; }
-  .about-symbol > span { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--signal); font-size: 4rem; text-shadow: 0 0 30px var(--signal); }
-  .about-symbol small { position: absolute; right: 0; bottom: 6%; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; line-height: 1.8; }
-
-  .formula { margin-top: 4rem; padding: 1.5rem 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .formula > p { margin-bottom: 1.25rem; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; }
-  .formula > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-family: var(--font-serif); font-size: clamp(1rem, 2.5vw, 1.75rem); }
-  .formula i { color: var(--cyan); font-family: var(--font-mono); font-size: 1rem; font-style: normal; }
-  .formula strong { color: var(--signal); font-weight: 700; }
-
-  .about-section { padding-top: clamp(6rem, 10vw, 9rem); }
-  .about-section > header { display: grid; grid-template-columns: 0.65fr 1.35fr; align-items: end; gap: 2rem; margin-bottom: 2.5rem; }
-  .about-section h2 { font-family: var(--font-serif); font-size: clamp(1.75rem, 3.5vw, 2.75rem); font-weight: 700; line-height: 1.4; letter-spacing: -0.035em; }
-  .method-list { list-style: none; border-top: 1px solid var(--border); }
-  .method-list li { display: grid; grid-template-columns: 60px 1fr auto; gap: 1.5rem; padding: 2rem 0; border-bottom: 1px solid var(--border); }
-  .method-num { color: var(--signal); font-family: var(--font-mono); font-size: 0.8125rem; }
-  .method-list h3 { margin-bottom: 0.65rem; font-family: var(--font-serif); font-size: 1.2rem; font-weight: 700; }
-  .method-list p { max-width: 54rem; color: var(--text-muted); font-size: 0.9375rem; line-height: 1.9; }
-  .method-code { color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; }
-
-  .reading-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-  .reading-grid article { padding: 2rem; border-right: 1px solid var(--border); }
-  .reading-grid article:first-child { padding-left: 0; }
-  .reading-grid article:last-child { padding-right: 0; border-right: 0; }
-  .reading-grid article > span { color: var(--signal); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; }
-  .reading-grid h3 { margin: 2.5rem 0 0.85rem; font-family: var(--font-serif); font-size: 1.2rem; }
-  .reading-grid p { color: var(--text-muted); font-size: 0.9375rem; line-height: 1.9; }
-
-  .principles { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
-  .principles > header { display: block; margin: 0; }
-  .principles h2 { margin-top: 1rem; }
-  .principle-copy p { margin-bottom: 1.25rem; color: var(--text-muted); font-family: var(--font-serif); font-size: 1rem; line-height: 2; }
-  .principle-copy a { display: flex; justify-content: space-between; margin-top: 2.5rem; padding: 0.9rem 0; border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); color: var(--text); font-size: 0.8125rem; }
-  .principle-copy a span { color: var(--signal); }
-  .principle-copy a:hover { color: var(--signal); }
-
-  @keyframes about-orbit { to { transform: rotate(360deg); } }
-
+  .about { padding: 48px 0 64px; }
+  .about-hero h1 { margin-top: 12px; font-family: var(--font-serif); font-size: clamp(1.9rem, 4.2vw, 3.4rem); line-height: 1.35; }
+  .about-hero h1 span { color: var(--seal); }
+  .about-lede, .section-index { color: var(--ink-2); }
+  .section-index { font-size: 0.8125rem; }
+  .formula { margin: 32px 0; padding: 16px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .formula div { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--font-serif); }
+  .formula strong { color: var(--seal); }
+  .specimen { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 16px; margin: 32px 0; }
+  .spark-card { padding: 16px; border: 1px solid var(--rule); background: var(--card); }
+  .spark-card img { width: 100%; margin: 12px 0; background: var(--paper-2); }
+  .visual { font-family: var(--font-kai); color: var(--ink-2); }
+  .todo { padding: 12px; border-left: 2px solid var(--seal); background: var(--seal-soft); }
+  .callouts { list-style: none; color: var(--seal); font-size: 0.8125rem; }
+  .about-section { margin-top: 48px; }
+  .about-section h2, .method-list h3, .reading-grid h3 { font-family: var(--font-serif); }
+  .method-list { list-style: none; }
+  .method-list li { display: grid; grid-template-columns: 48px 1fr auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .method-num, .method-code { color: var(--ink-3); font-family: var(--font-mono); font-size: 0.75rem; }
+  .method-list blockquote { margin: 8px 0; padding: 8px 12px; border-left: 2px solid var(--rule-strong); background: var(--paper-2); }
+  .reading-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .principle-copy a { color: var(--seal); }
   @media (max-width: 800px) {
-    .about-hero { grid-template-columns: 1fr; gap: 2rem; }
-    .about-symbol { width: min(80vw, 380px); margin-inline: auto; }
-    .about-section > header { display: block; }
-    .about-section h2 { margin-top: 1rem; }
-    .reading-grid { grid-template-columns: 1fr; }
-    .reading-grid article, .reading-grid article:first-child, .reading-grid article:last-child { padding: 1.75rem 0; border-right: 0; border-bottom: 1px solid var(--border); }
-    .reading-grid article:last-child { border-bottom: 0; }
-    .reading-grid h3 { margin-top: 1rem; }
-    .principles { grid-template-columns: 1fr; gap: 1rem; }
-  }
-
-  @media (max-width: 600px) {
-    .about { padding-top: 3.5rem; }
-    .about-hero { min-height: 0; }
-    .about-hero h1 { font-size: clamp(3rem, 14vw, 4.5rem); }
-    .about-symbol { margin-top: 1rem; }
-    .formula > div { flex-wrap: wrap; justify-content: flex-start; gap: 0.75rem; }
-    .formula strong { flex-basis: 100%; margin-top: 0.5rem; }
-    .method-list li { grid-template-columns: 32px 1fr; gap: 1rem; padding: 1.5rem 0; }
-    .method-code { display: none; }
+    .specimen, .reading-grid, .method-list li { grid-template-columns: 1fr; }
   }
 </style>
