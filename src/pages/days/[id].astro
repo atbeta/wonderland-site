@@ -30,6 +30,7 @@ const highlightLong = (issue.highlight || '').length > 200;
 <BaseLayout
   title={`第 ${issue.no} 期 · ${issue.date} — Wonderland`}
   description={issue.highlightShort || issue.sparks[0]?.title || issue.date}
+  image={issue.sparks.find((spark) => spark.image)?.image || '/og-default.svg'}
 >
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
 

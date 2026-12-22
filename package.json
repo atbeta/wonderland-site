@@ -10,6 +10,8 @@
     "audit:content": "node scripts/audit-content.mjs"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "3.2.1",
     "astro": "^4.16.0"
   },
   "devDependencies": {

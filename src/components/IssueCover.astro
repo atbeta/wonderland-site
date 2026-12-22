@@ -25,5 +25,5 @@ const thumb = issue.sparks.find((spark) => spark.image)?.image;
     </div>
     <p class="issue-meta">{issue.sparks.length} 火花 · {issue.imageCount} 图版</p>
   </div>
-  {thumb && <img class="issue-thumb" src={thumb} alt="" width="96" height="64" loading="lazy" />}
+  {thumb && <img class="issue-thumb" src={thumb} alt="" width="96" height="64" loading="lazy" decoding="async" />}
 </a>

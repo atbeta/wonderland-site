@@ -130,7 +130,7 @@ export default function rehypeDayHeadings() {
           let plate = '';
           if (hasImage) {
             plate =
-              (figureRaw || '') +
+              (figureRaw || '').replace('<img ', '<img width="1536" height="1024" decoding="async" ') +
               (visualText ? `<p class="plate-caption">图版 · ${escapeHtml(visualText)}</p>` : '');
           } else if (visualText) {
             plate =

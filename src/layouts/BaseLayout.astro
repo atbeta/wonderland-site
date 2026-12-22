@@ -7,13 +7,17 @@ interface Props {
   title: string;
   description?: string;
   noindex?: boolean;
+  image?: string;
 }
 
 const {
   title,
   description = 'Wonderland —— 跨域灵感期刊。每天把两个陌生领域撞在一起，记录碰撞出的火花。',
   noindex = false,
+  image = '/og-default.svg',
 } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://wonderland.pbeta.dev').href;
+const ogImage = new URL(image, Astro.site ?? 'https://wonderland.pbeta.dev').href;
 ---
 
 <!doctype html>
@@ -25,6 +29,11 @@ const {
     <meta name="theme-color" content="#F3EFE6" />
     {noindex && <meta name="robots" content="noindex" />}
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="application/rss+xml" title="Wonderland RSS" href="/rss.xml" />
     <script is:inline>

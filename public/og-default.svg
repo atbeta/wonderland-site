@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F3EFE6"/>
+  <rect x="470" y="165" width="260" height="260" fill="none" stroke="#B8321F" stroke-width="4"/>
+  <text x="600" y="270" text-anchor="middle" fill="#B8321F" font-size="48" font-family="serif">活字</text>
+  <line x1="510" y1="295" x2="690" y2="295" stroke="#B8321F" stroke-width="1"/>
+  <text x="600" y="360" text-anchor="middle" fill="#B8321F" font-size="48" font-family="serif">进化</text>
+  <text x="600" y="500" text-anchor="middle" fill="#1C1B18" font-size="42" font-family="serif">Wonderland</text>
+  <text x="600" y="545" text-anchor="middle" fill="#6B655A" font-size="22" font-family="sans-serif">跨域灵感期刊</text>
+</svg>
