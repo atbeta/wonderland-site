@@ -48,6 +48,19 @@ const {
       <slot />
     </main>
     <SiteFooter />
+    <dialog class="search-dialog" id="search-dialog" aria-label="搜索">
+      <form method="dialog"><button type="submit">关闭</button></form>
+      <input id="search-input" type="search" placeholder="搜索火花、领域、出处" />
+      <div id="search-results"></div>
+    </dialog>
+    <dialog class="random-dialog" id="random-dialog" aria-label="随机抽一枚">
+      <form method="dialog"><button type="submit">关闭</button></form>
+      <div id="random-card"></div>
+      <div class="random-actions">
+        <button type="button" id="random-again">再抽一枚</button>
+        <a id="random-link" href="/">去原文 →</a>
+      </div>
+    </dialog>
     <script is:inline>
       (function () {
         var btn = document.querySelector('[data-theme-toggle]');
@@ -69,6 +82,63 @@ const {
           try { localStorage.setItem('wonderland-theme', next); } catch (_) {}
           sync();
         });
+      })();
+    </script>
+    <script is:inline>
+      (function () {
+        var searchDialog = document.getElementById('search-dialog');
+        var searchInput = document.getElementById('search-input');
+        var searchResults = document.getElementById('search-results');
+        var pagefind;
+        function ensurePagefind() {
+          if (pagefind) return Promise.resolve(pagefind);
+          return import('/pagefind/pagefind.js').then(function (mod) { pagefind = mod; return mod; });
+        }
+        function runSearch() {
+          if (!searchInput || !searchResults) return;
+          var q = searchInput.value.trim();
+          if (!q) { searchResults.innerHTML = ''; return; }
+          ensurePagefind().then(function (pf) { return pf.search(q); }).then(function (result) {
+            return Promise.all(result.results.slice(0, 8).map(function (item) { return item.data(); }));
+          }).then(function (items) {
+            searchResults.innerHTML = items.map(function (item) {
+              var sub = (item.sub_results || []).slice(0, 3).map(function (s) {
+                return '<a href="' + s.url + '">' + s.title + '</a>';
+              }).join('');
+              return '<article><a href="' + item.url + '"><strong>' + ((item.meta && item.meta.title) || item.url) + '</strong></a>' + sub + '</article>';
+            }).join('');
+          }).catch(function () {
+            searchResults.innerHTML = '<p>搜索索引尚未生成。</p>';
+          });
+        }
+        document.querySelector('[data-search-open]') && document.querySelector('[data-search-open]').addEventListener('click', function () {
+          searchDialog.showModal();
+          searchInput.focus();
+        });
+        searchInput && searchInput.addEventListener('input', runSearch);
+        window.addEventListener('keydown', function (event) {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            searchDialog.showModal();
+            searchInput.focus();
+          }
+        });
+
+        var randomDialog = document.getElementById('random-dialog');
+        var randomCard = document.getElementById('random-card');
+        var randomLink = document.getElementById('random-link');
+        var sparks = null;
+        function draw() {
+          var ready = sparks ? Promise.resolve(sparks) : fetch('/sparks.json').then(function (r) { return r.json(); }).then(function (data) { sparks = data; return data; });
+          ready.then(function (list) {
+            var spark = list[Math.floor(Math.random() * list.length)];
+            randomCard.innerHTML = '<p>' + spark.catalog + '</p><h2>' + spark.title + '</h2><p>' + (spark.lede || '') + '</p>' + (spark.image ? '<img src="' + spark.image + '" alt="">' : '');
+            randomLink.href = '/days/' + spark.issue + '/#spark-' + spark.n;
+            randomDialog.showModal();
+          });
+        }
+        document.querySelector('[data-random-spark]') && document.querySelector('[data-random-spark]').addEventListener('click', draw);
+        document.getElementById('random-again') && document.getElementById('random-again').addEventListener('click', draw);
       })();
     </script>
   </body>

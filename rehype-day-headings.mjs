@@ -147,7 +147,7 @@ export default function rehypeDayHeadings() {
                 `</header>`
             ),
             raw(
-              `<h3 class="spark-title">${escapeHtml(title)}<a class="spark-anchor" href="#spark-${n}" aria-label="链接到火花 ${n}">#</a></h3>`
+              `<h3 class="spark-title" id="spark-title-${n}">${escapeHtml(title)}<a class="spark-anchor" href="#spark-${n}" aria-label="链接到火花 ${n}">#</a></h3>`
             ),
             raw(`<p class="spark-origin">采自 <a class="field-link" href="/fields/${encodeURI(a.slug)}/">${escapeHtml(a.name)}</a> × <a class="field-link" href="/fields/${encodeURI(b.slug)}/">${escapeHtml(b.name)}</a></p>`),
             raw(plate),

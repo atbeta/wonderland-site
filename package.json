@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "rm -rf .astro node_modules/.astro && astro build",
+    "build": "rm -rf .astro node_modules/.astro && astro build && pagefind --site dist",
     "preview": "astro preview",
     "sync:archive": "bash scripts/sync-archive.sh",
     "audit:content": "node scripts/audit-content.mjs"
@@ -17,6 +17,7 @@
     "cn-font-split": "^8.0.0",
     "d3-force": "^3.0.1",
     "mdast-util-to-string": "^4.0.0",
+    "pagefind": "^1.6.0",
     "typescript": "^5.5.0",
     "unist-util-visit": "^5.1.0"
   }

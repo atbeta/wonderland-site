@@ -344,6 +344,20 @@ button { cursor: pointer; background: none; border: 0; }
   font-size: 0.8125rem;
 }
 
+.search-dialog, .random-dialog {
+  width: min(92vw, 560px);
+  border: 1px solid var(--rule-strong);
+  background: var(--card);
+  color: var(--ink);
+  padding: 16px;
+}
+.search-dialog input { width: 100%; margin: 12px 0; padding: 8px; border: 1px solid var(--rule); background: var(--paper); }
+.search-dialog article { padding: 8px 0; border-top: 1px solid var(--rule); }
+.search-dialog article a { display: block; }
+.random-dialog img { width: 100%; margin-top: 8px; background: var(--paper-2); }
+.random-actions { display: flex; gap: 16px; margin-top: 16px; }
+.random-actions a, .random-actions button { color: var(--seal); }
+
 @media (max-width: 800px) {
   .nav-desktop { display: none; }
   .nav-mobile { display: block; }

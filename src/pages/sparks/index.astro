@@ -1,0 +1,108 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SparkRow from '../../components/SparkRow.astro';
+import { getIssues } from '../../lib/issues';
+
+const issues = await getIssues();
+const rows = issues.flatMap((issue) =>
+  issue.sparks.map((spark) => {
+    const group = issue.groups.find((item) => item.id === spark.groupId) || issue.groups[0];
+    return { issue, spark, group };
+  })
+);
+const island = rows.map(({ issue, spark, group }) => ({
+  n: spark.n,
+  slug: issue.slug,
+  title: spark.title,
+  family: spark.family,
+  surprise: spark.scores.surprise ?? 0,
+  fields: [group.a.name, group.b.name],
+  picks: spark.picks,
+  date: issue.date,
+}));
+---
+
+<BaseLayout title="火花 — Wonderland" description="Wonderland 全部火花列表">
+  <div class="container sparks-page">
+    <h1>火花</h1>
+    <form class="filters" id="spark-filters">
+      <label>族
+        <select name="family">
+          <option value="">全部</option>
+          <option>同构</option>
+          <option>方法论</option>
+          <option>文化隐喻</option>
+          <option>装置/原型</option>
+          <option>声化</option>
+        </select>
+      </label>
+      <label>领域
+        <input name="field" type="search" placeholder="领域全名" />
+      </label>
+      <label>排序
+        <select name="sort">
+          <option value="date">日期</option>
+          <option value="surprise">意外度</option>
+        </select>
+      </label>
+    </form>
+    <div id="spark-list">
+      {rows.map(({ issue, spark, group }) => (
+        <div
+          class="spark-item"
+          data-family={spark.family || ''}
+          data-fields={`${group.a.name}|${group.b.name}`}
+          data-surprise={spark.scores.surprise ?? 0}
+          data-date={issue.date}
+        >
+          <SparkRow spark={spark} href={`/days/${issue.slug}/#spark-${spark.n}`} a={group.a} b={group.b} />
+        </div>
+      ))}
+    </div>
+    <script type="application/json" id="spark-island" set:html={JSON.stringify(island)} />
+  </div>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('spark-filters') as HTMLFormElement | null;
+  const list = document.getElementById('spark-list');
+  if (form && list) {
+    const params = new URLSearchParams(location.search);
+    (form.elements.namedItem('family') as HTMLSelectElement).value = params.get('family') || '';
+    (form.elements.namedItem('field') as HTMLInputElement).value = params.get('field') || '';
+    (form.elements.namedItem('sort') as HTMLSelectElement).value = params.get('sort') || 'date';
+
+    const apply = () => {
+      const family = (form.elements.namedItem('family') as HTMLSelectElement).value;
+      const field = (form.elements.namedItem('field') as HTMLInputElement).value.trim();
+      const sort = (form.elements.namedItem('sort') as HTMLSelectElement).value;
+      const items = [...list.querySelectorAll<HTMLElement>('.spark-item')];
+      items.forEach((item) => {
+        const okFamily = !family || item.dataset.family === family;
+        const okField = !field || (item.dataset.fields || '').split('|').includes(field);
+        item.hidden = !(okFamily && okField);
+      });
+      items.sort((a, b) => {
+        if (sort === 'surprise') return Number(b.dataset.surprise) - Number(a.dataset.surprise);
+        return String(b.dataset.date).localeCompare(String(a.dataset.date));
+      }).forEach((item) => list.appendChild(item));
+      const next = new URLSearchParams();
+      if (family) next.set('family', family);
+      if (field) next.set('field', field);
+      if (sort && sort !== 'date') next.set('sort', sort);
+      const query = next.toString();
+      history.replaceState(null, '', query ? `?${query}` : location.pathname);
+    };
+
+    form.addEventListener('input', apply);
+    apply();
+  }
+</script>
+
+<style>
+  .sparks-page { padding: 32px 0 64px; }
+  h1 { font-family: var(--font-serif); margin-bottom: 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+  .filters label { display: grid; gap: 4px; color: var(--ink-3); font-size: 0.8125rem; }
+  .filters select, .filters input { padding: 8px; border: 1px solid var(--rule); background: var(--card); }
+</style>
