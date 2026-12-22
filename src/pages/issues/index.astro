@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import IssueCover from '../../components/IssueCover.astro';
+import CollisionSeal from '../../components/CollisionSeal.astro';
+import { getIssues } from '../../lib/issues';
+
+const issues = await getIssues();
+const months = new Map<string, typeof issues>();
+for (const issue of issues) {
+  const key = issue.date.slice(0, 7);
+  if (!months.has(key)) months.set(key, []);
+  months.get(key)!.push(issue);
+}
+---
+
+<BaseLayout title="往期 — Wonderland" description="Wonderland 全部往期目录">
+  <div class="container issues-page">
+    <header>
+      <h1>往期</h1>
+      <nav>
+        <a href="/issues/" data-view-link="cover">封面</a>
+        <a href="/issues/?view=list" data-view-link="list">紧凑列表</a>
+      </nav>
+    </header>
+
+    {[...months.entries()].map(([month, items]) => (
+      <section>
+        <h2>{month.replace('-', ' 年 ')} 月</h2>
+        <div class="cover-grid" data-view="cover">
+          {items.map((issue) => <IssueCover issue={issue} />)}
+        </div>
+        <ul class="issue-list" data-view="list" hidden>
+          {items.map((issue) => (
+            <li>
+              <a href={`/days/${issue.slug}/`}>
+                <span>{issue.date}</span>
+                <strong>{issue.highlightShort || issue.sparks[0]?.title}</strong>
+                <span class="seals">
+                  {issue.groups.map((group) => <CollisionSeal a={group.a} b={group.b} size="xs" />)}
+                </span>
+                <span>{issue.sparks.length} 火花</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<script>
+  const list = new URLSearchParams(location.search).get('view') === 'list';
+  document.querySelectorAll('[data-view]').forEach((el) => {
+    el.hidden = list ? el.getAttribute('data-view') !== 'list' : el.getAttribute('data-view') !== 'cover';
+  });
+  document.querySelectorAll('[data-view-link]').forEach((el) => {
+    const active = list ? el.getAttribute('data-view-link') === 'list' : el.getAttribute('data-view-link') === 'cover';
+    if (active) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
+  });
+</script>
+
+<style>
+  .issues-page { padding: 32px 0 64px; }
+  header { display: flex; justify-content: space-between; align-items: end; margin-bottom: 32px; }
+  h1, h2 { font-family: var(--font-serif); }
+  header nav { display: flex; gap: 16px; }
+  header a[aria-current='page'] { color: var(--seal); }
+  section { margin-bottom: 32px; }
+  .cover-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .issue-list { list-style: none; margin-top: 16px; }
+  .issue-list a { display: grid; grid-template-columns: 120px 1fr auto auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .seals { display: flex; gap: 4px; }
+  @media (max-width: 800px) {
+    .cover-grid, .issue-list a { grid-template-columns: 1fr; }
+  }
+</style>
