@@ -1,551 +1,255 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import FamilyBar from '../../components/FamilyBar.astro';
+import CollisionSeal from '../../components/CollisionSeal.astro';
+import IssueCover from '../../components/IssueCover.astro';
 import { getCollection, render } from 'astro:content';
+import { getIssue, getIssues } from '../../lib/issues';
 
 export async function getStaticPaths() {
   const entries = await getCollection('days');
   return entries.map((entry) => ({
-    params: { id: entry.id },
+    params: { id: entry.id.replace(/\.md$/, '') },
     props: { entry },
   }));
 }
 
 const { entry } = Astro.props;
 const { Content } = await render(entry);
-const data = entry.data;
-const groups = data.groups || [];
-const cards = data.cards || [];
-const dateLabel = data.title || data.date || entry.id;
-const [year, month, day] = (data.date || entry.id).split('-');
-const imageCount = cards.filter((card) => !!card.image).length;
-
-const allEntries = await getCollection('days');
-const sorted = allEntries
-  .map((item) => {
-    const topCard = [...(item.data.cards || [])].sort((a, b) => (b.surprise || 0) - (a.surprise || 0) || a.n - b.n)[0];
-    return {
-      id: item.id,
-      dateLabel: item.data.title || item.data.date || item.id,
-      title: topCard?.title || item.data.title || item.id,
-    };
-  })
-  .sort((a, b) => b.id.localeCompare(a.id));
-const index = sorted.findIndex((item) => item.id === entry.id);
-const newer = sorted[index - 1];
-const older = sorted[index + 1];
-const description = cards[0]?.title
-  ? `${dateLabel} 思维碰撞观测：${cards[0].title}。收录 ${cards.length} 枚跨域灵感火花。`
-  : `${dateLabel} — Wonderland 思维碰撞观测记录。`;
+const slug = entry.id.replace(/\.md$/, '');
+const issue = await getIssue(slug);
+if (!issue) throw new Error(`missing issue ${slug}`);
+const issues = await getIssues();
+const index = issues.findIndex((item) => item.slug === slug);
+const newer = issues[index - 1];
+const older = issues[index + 1];
+const [, month, day] = issue.date.split('-');
+const highlightLong = (issue.highlight || '').length > 200;
 ---
 
-<BaseLayout title={`${dateLabel} — Wonderland 观测记录`} description={description}>
+<BaseLayout
+  title={`第 ${issue.no} 期 · ${issue.date} — Wonderland`}
+  description={issue.highlightShort || issue.sparks[0]?.title || issue.date}
+>
   <div class="read-progress" id="read-progress" aria-hidden="true"></div>
 
-  <article class="day container">
-    <header class="day-head">
-      <nav class="back-link" aria-label="返回">
-        <a href="/"><span>←</span> 返回观测站</a>
-        <span>ARCHIVE / {entry.id}</span>
+  <article class="issue-page container">
+    <header class="issue-head">
+      <nav class="crumb" aria-label="面包屑">
+        <a href="/issues/">往期</a>
+        <span>/</span>
+        <span>{issue.date.replace(/-/g, '.')}</span>
       </nav>
-      <div class="issue-status"><i></i> OBSERVATION RECORD <span>NO. {year}{month}{day}</span></div>
-      <h1 aria-label={`Wonderland ${dateLabel}`}>
-        <span>{year}.{month}.</span><strong>{day}</strong>
-      </h1>
-      <div class="day-intro">
-        <p>一份跨领域碰撞观测报告。<br />从遥远结构之间，打捞新的可能。</p>
-        <dl>
-          <div><dt>火花</dt><dd>{String(cards.length).padStart(2, '0')}</dd></div>
-          <div><dt>碰撞</dt><dd>{String(groups.length).padStart(2, '0')}</dd></div>
-          <div><dt>显影</dt><dd>{String(imageCount).padStart(2, '0')}</dd></div>
-        </dl>
-      </div>
+      <p class="issue-kicker">第 {issue.no} 期</p>
+      <p class="issue-date-lg"><strong>{month}.{day}</strong><span>{issue.date.slice(0, 4)}</span></p>
+      {issue.highlight && (
+        <div class={`issue-highlight${highlightLong ? ' is-collapsed' : ''}`} data-highlight>
+          <p>{issue.highlight}</p>
+          {highlightLong && <button type="button" data-highlight-toggle>展开</button>}
+        </div>
+      )}
+      <p class="issue-stats">{issue.sparks.length} 火花 · {issue.groups.length} 碰撞 · {issue.imageCount} 图版</p>
+      <FamilyBar counts={issue.familyCounts} />
     </header>
 
-    <div class="day-shell">
-      <aside class="day-aside">
-        {groups.length > 0 && (
-          <nav class="day-toc" aria-label="本期碰撞目录">
-            <p class="toc-kicker">COLLISION INDEX</p>
-            <ol class="toc-list">
-              {groups.map((group, index) => (
-                <li>
-                  <a href={`#collision-${index + 1}`}>
-                    <span class="toc-num">{group.id}</span>
-                    <span class="toc-text"><strong>{group.a}</strong><i>×</i><strong>{group.b}</strong></span>
-                    <span class="toc-constraint">{group.constraint}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        )}
-        <div class="aside-note">
-          <span>READING MODE</span>
-          <p>先看连接，再看证据。<br />遇到图像，可以点击放大。</p>
+    {(issue.picks.handsOn.length > 0 || issue.picks.longform.length > 0) && (
+      <section class="issue-picks">
+        <div>
+          <h2>可以动手</h2>
+          <ul>
+            {issue.picks.handsOn.map((pick) => (
+              <li><a href={`#spark-${pick.n}`}>{pick.text}</a></li>
+            ))}
+          </ul>
         </div>
-      </aside>
+        <div>
+          <h2>值得写长文</h2>
+          <ul>
+            {issue.picks.longform.map((pick) => (
+              <li><a href={`#spark-${pick.n}`}>{pick.text}</a></li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )}
+    {issue.extraBrief.length > 0 && (
+      <ul class="extra-brief">
+        {issue.extraBrief.map((item) => <li>{item}</li>)}
+      </ul>
+    )}
 
-      <div class="day-body">
-        <Content components={{}} />
-      </div>
+    <nav class="issue-toc" aria-label="本期目录">
+      {issue.groups.map((group) => (
+        <div class="toc-group">
+          <a href={`#collision-${group.index}`}>
+            <CollisionSeal a={group.a} b={group.b} size="sm" />
+            <span>{group.id}</span>
+          </a>
+          <div class="toc-dots">
+            {issue.sparks.filter((spark) => spark.groupId === group.id).map((spark) => (
+              <a href={`#spark-${spark.n}`} aria-label={`火花 ${spark.n}`}>{spark.n}</a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </nav>
+
+    <div class="issue-body" data-pagefind-body>
+      <Content />
     </div>
 
-    <nav class="day-nav" aria-label="前后观测记录">
-      {older ? (
-        <a href={`/days/${older.id}/`} class="day-nav-link prev">
-          <span class="nav-kicker">← 上一次观测 / {older.dateLabel}</span>
-          <span class="nav-title">{older.title}</span>
-        </a>
-      ) : <span class="day-nav-spacer" />}
-      {newer ? (
-        <a href={`/days/${newer.id}/`} class="day-nav-link next">
-          <span class="nav-kicker">下一次观测 / {newer.dateLabel} →</span>
-          <span class="nav-title">{newer.title}</span>
-        </a>
-      ) : <span class="day-nav-spacer" />}
+    {issue.review && (
+      <aside class="issue-review">
+        <h2>编后记</h2>
+        <p>{issue.review}</p>
+      </aside>
+    )}
+
+    <nav class="issue-nav" aria-label="前后期">
+      {older ? <IssueCover issue={older} /> : <span></span>}
+      {newer ? <IssueCover issue={newer} /> : <span></span>}
     </nav>
   </article>
 
   <dialog class="image-viewer" id="image-viewer" aria-label="放大图像">
-    <button class="viewer-close" type="button" aria-label="关闭图像">关闭 <span>×</span></button>
+    <button class="viewer-close" type="button" aria-label="关闭图像">关闭</button>
     <img src="" alt="" />
-    <p></p>
   </dialog>
 </BaseLayout>
 
 <script>
-  (function() {
-    var bar = document.getElementById('read-progress');
-    if (!bar) return;
-    var onScroll = function() {
-      var total = document.documentElement.scrollHeight - window.innerHeight;
-      bar.style.transform = 'scaleX(' + (total > 0 ? Math.min(window.scrollY / total, 1) : 0) + ')';
+  const bar = document.getElementById('read-progress');
+  if (bar) {
+    const onScroll = () => {
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.transform = `scaleX(${total > 0 ? Math.min(window.scrollY / total, 1) : 0})`;
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-  })();
-</script>
+  }
 
-<script define:vars={{ groups }}>
-  (function() {
-    document.querySelectorAll('.day-body h2').forEach(function(heading, index) {
-      var text = heading.textContent || '';
-      var match = text.match(/^组合\s*([0-9A-Za-z]+)[：:]?([\s\S]*)$/);
-      if (!match) return;
-      var group = groups[index];
-      var title = match[2].trim();
-      if (group?.constraint) {
-        var tail = '+ ' + group.constraint;
-        var cut = title.lastIndexOf(tail);
-        if (cut > 0) title = title.slice(0, cut).trim();
-      } else {
-        var cutAt = title.lastIndexOf(' + ');
-        if (cutAt > 0) title = title.slice(0, cutAt);
-      }
-
-      heading.id = 'collision-' + (index + 1);
-      heading.textContent = '';
-
-      var label = document.createElement('span');
-      label.className = 'collision-label';
-      label.textContent = 'COLLISION / ' + match[1];
-      var name = document.createElement('span');
-      name.className = 'collision-title';
-      name.textContent = title;
-      heading.appendChild(label);
-      heading.appendChild(name);
-      if (group?.constraint) {
-        var constraint = document.createElement('span');
-        constraint.className = 'collision-constraint';
-        constraint.textContent = group.constraint;
-        heading.appendChild(constraint);
-      }
+  document.querySelectorAll('[data-highlight-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const box = btn.closest('[data-highlight]');
+      box?.classList.toggle('is-collapsed');
+      btn.textContent = box?.classList.contains('is-collapsed') ? '展开' : '收起';
     });
-  })();
+  });
 
-  (function() {
-    document.querySelectorAll('.day-body .spark-card > h3').forEach(function(heading) {
-      var text = heading.textContent || '';
-      var match = text.match(/^💥\s*#(\d+)\s*[—–-]\s*([\s\S]*)$/);
-      if (!match) return;
-      var card = heading.closest('section.spark-card');
-      if (card) card.id = 'spark-' + match[1];
-      heading.textContent = '';
-
-      var num = document.createElement('span');
-      num.className = 'spark-index';
-      num.textContent = 'SPARK / ' + match[1].padStart(2, '0');
-      var title = document.createElement('span');
-      title.className = 'spark-title';
-      title.textContent = match[2].trim();
-      var anchor = document.createElement('a');
-      anchor.className = 'spark-anchor';
-      anchor.href = '#spark-' + match[1];
-      anchor.setAttribute('aria-label', '链接到火花 ' + match[1]);
-      anchor.textContent = '#';
-      heading.appendChild(num);
-      heading.appendChild(title);
-      heading.appendChild(anchor);
+  document.querySelectorAll('.spark-refs-block').forEach((block) => {
+    const items = [...block.querySelectorAll('li')];
+    if (items.length <= 4) return;
+    items.slice(3).forEach((item) => item.classList.add('is-extra'));
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'refs-more';
+    more.textContent = `展开全部 ${items.length} 条`;
+    more.addEventListener('click', () => {
+      block.classList.toggle('is-open');
+      more.textContent = block.classList.contains('is-open') ? '收起' : `展开全部 ${items.length} 条`;
     });
-  })();
+    block.appendChild(more);
+  });
 
-  (function() {
-    document.querySelectorAll('.spark-scores').forEach(function(line) {
-      var scores = (line.textContent || '').split('·').map(function(part) {
-        var match = part.trim().match(/^(\S+)\s*([\d.]+)/);
-        return match ? { label: match[1], value: Number(match[2]), text: match[2] } : null;
-      }).filter(function(score) { return score && score.label !== '具体'; });
-      line.textContent = '';
-      scores.forEach(function(score) {
-        if (!score) return;
-        var item = document.createElement('span');
-        item.className = 'score-item';
-        var label = document.createElement('span');
-        label.className = 'score-label';
-        label.textContent = score.label === '惊讶' ? '意外' : score.label;
-        var track = document.createElement('span');
-        track.className = 'score-track';
-        track.setAttribute('aria-hidden', 'true');
-        var fill = document.createElement('i');
-        fill.style.width = Math.max(0, Math.min(score.value * 10, 100)) + '%';
-        track.appendChild(fill);
-        var value = document.createElement('strong');
-        value.textContent = score.text;
-        item.appendChild(label);
-        item.appendChild(track);
-        item.appendChild(value);
-        line.appendChild(item);
-      });
-    });
-  })();
-
-  (function() {
-    var links = document.querySelectorAll('.toc-list a');
-    var headings = document.querySelectorAll('.day-body h2[id^="collision-"]');
-    if (!('IntersectionObserver' in window) || !links.length) return;
-    var observer = new IntersectionObserver(function(entries) {
-      entries.forEach(function(entry) {
-        if (!entry.isIntersecting) return;
-        links.forEach(function(link) {
-          var active = link.getAttribute('href') === '#' + entry.target.id;
-          link.classList.toggle('active', active);
-          if (active) link.setAttribute('aria-current', 'location');
-          else link.removeAttribute('aria-current');
-        });
-      });
-    }, { rootMargin: '-12% 0px -70% 0px' });
-    headings.forEach(function(heading) { observer.observe(heading); });
-  })();
-</script>
-
-<script>
   const viewer = document.getElementById('image-viewer') as HTMLDialogElement | null;
-  const viewerImage = viewer?.querySelector('img') as HTMLImageElement | null;
-  const viewerCaption = viewer?.querySelector('p');
+  const viewerImage = viewer?.querySelector('img');
   const viewerClose = viewer?.querySelector('.viewer-close');
+  let lastFocus: HTMLElement | null = null;
 
-  document.querySelectorAll('.spark-figure img, .gallery img').forEach((image) => {
+  document.querySelectorAll('.spark-figure img').forEach((image) => {
     image.addEventListener('click', () => {
-      const source = image as HTMLImageElement;
       if (!viewer || !viewerImage) return;
-      viewerImage.src = source.currentSrc || source.src;
-      viewerImage.alt = source.alt;
-      if (viewerCaption) viewerCaption.textContent = source.alt;
+      lastFocus = image as HTMLElement;
+      viewerImage.src = (image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src;
+      viewerImage.alt = (image as HTMLImageElement).alt;
       viewer.showModal();
-      document.body.style.overflow = 'hidden';
     });
   });
 
   function closeViewer() {
-    if (!viewer) return;
-    viewer.close();
-    document.body.style.overflow = '';
+    viewer?.close();
+    lastFocus?.focus();
   }
   viewerClose?.addEventListener('click', closeViewer);
   viewer?.addEventListener('click', (event) => {
     if (event.target === viewer) closeViewer();
   });
-  viewer?.addEventListener('close', () => { document.body.style.overflow = ''; });
+  viewer?.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeViewer();
+  });
 </script>
 
 <style is:global>
-  .day-body {
-    min-width: 0;
-    color: var(--text);
-    font-size: 1rem;
-    line-height: 1.95;
+  .read-progress { position: fixed; inset: 0 0 auto; z-index: 50; height: 2px; transform: scaleX(0); transform-origin: left; background: var(--seal); }
+  .issue-page { padding: 32px 0 64px; }
+  .crumb { display: flex; gap: 8px; color: var(--ink-3); font-size: 0.8125rem; }
+  .issue-kicker { margin-top: 16px; color: var(--ink-3); }
+  .issue-date-lg { font-family: var(--font-news); line-height: 1; }
+  .issue-date-lg strong { font-size: clamp(3rem, 8vw, 6rem); font-weight: 400; }
+  .issue-date-lg span { margin-left: 8px; color: var(--ink-3); }
+  .issue-highlight { margin-top: 16px; max-width: 38em; font-family: var(--font-serif); }
+  .issue-highlight.is-collapsed p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .issue-highlight button, .refs-more { margin-top: 8px; color: var(--seal); }
+  .issue-stats { margin: 16px 0; color: var(--ink-3); font-size: 0.8125rem; }
+  .issue-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 32px 0; }
+  .issue-picks h2, .issue-review h2 { font-family: var(--font-serif); font-size: 1.15rem; }
+  .issue-picks ul, .extra-brief { margin-top: 8px; padding-left: 1.2em; }
+  .extra-brief { color: var(--ink-3); font-size: 0.8125rem; }
+  .issue-toc { display: flex; gap: 16px; overflow-x: auto; margin: 24px 0; padding-bottom: 8px; }
+  .toc-group { display: grid; gap: 8px; min-width: 72px; }
+  .toc-group > a { display: grid; justify-items: center; gap: 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 0.75rem; }
+  .toc-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+  .toc-dots a { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--rule); font-size: 0.75rem; }
+  .toc-dots a:hover, .toc-dots a:focus-visible { border-color: var(--seal); color: var(--seal); }
+  .issue-body > h1 { display: none; }
+  .issue-body .issue-preface { margin: 16px 0; color: var(--ink-2); }
+  .issue-body .issue-preface [data-kind] { display: none; }
+  .chapter { display: flex; gap: 16px; align-items: start; margin: 48px 0 24px; }
+  .chapter h2 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.6vw, 2rem); }
+  .chapter-kicker, .chapter-constraint { color: var(--ink-3); font-size: 0.8125rem; }
+  .issue-body blockquote { margin: 16px 0; padding: 12px 16px; border-left: 2px solid var(--rule-strong); background: var(--paper-2); font-family: var(--font-serif); }
+  .spark-card { margin: 0 0 48px; padding: 16px; border: 1px solid var(--rule); border-radius: 2px; background: var(--card); scroll-margin-top: 80px; }
+  .spark-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: var(--ink-3); font-size: 0.8125rem; }
+  .spark-catalog { color: var(--seal); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; }
+  .spark-scores { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .spark-card .spark-title { position: relative; margin: 12px 0; font-family: var(--font-serif); font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.5; }
+  .spark-anchor { margin-left: 8px; color: var(--ink-3); opacity: 0; }
+  .spark-card:hover .spark-anchor, .spark-anchor:focus-visible { opacity: 1; }
+  .spark-origin { color: var(--ink-2); font-size: 0.8125rem; }
+  .spark-figure { margin: 16px 0 8px; background: var(--paper-2); aspect-ratio: 3 / 2; }
+  .spark-figure img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+  .plate-caption, .spark-visual { font-family: var(--font-kai); color: var(--ink-2); }
+  .spark-plate.pending { position: relative; margin: 16px 0; max-height: 240px; padding: 24px; border: 1px solid var(--rule-strong); background: var(--paper-2); }
+  .spark-plate.pending::after { content: ''; position: absolute; inset: 6px; border: 0.5px solid var(--rule-strong); pointer-events: none; }
+  .plate-label { position: absolute; top: 8px; left: 8px; color: var(--ink-3); font-size: 0.75rem; }
+  .spark-lede { margin: 16px 0; font-family: var(--font-serif); font-size: 1.0625rem; line-height: 1.95; }
+  .spark-todo { margin: 16px 0; padding: 12px 16px; border-left: 2px solid var(--seal); background: var(--seal-soft); }
+  .todo-label { display: block; margin-bottom: 4px; color: var(--seal); font-size: 0.8125rem; }
+  .spark-refs-block { margin-top: 16px; }
+  .spark-refs-block h4 { font-size: 0.8125rem; color: var(--ink-3); }
+  .spark-refs { margin: 8px 0 0; padding: 0; list-style: none; }
+  .spark-refs li { margin: 8px 0; color: var(--ink-2); font-size: 0.8125rem; }
+  .spark-refs .ref-id { margin-right: 6px; color: var(--seal); font-family: var(--font-mono); font-size: 0.75rem; }
+  .spark-refs-block:not(.is-open) .is-extra { display: none; }
+  .issue-review { margin: 48px 0; padding: 24px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-family: var(--font-serif); }
+  .issue-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }
+  .image-viewer { width: min(94vw, 1200px); border: 1px solid var(--rule-strong); background: var(--paper); color: var(--ink); }
+  .image-viewer img { width: 100%; max-height: 80vh; object-fit: contain; }
+  .viewer-close { float: right; margin-bottom: 8px; }
+
+  @media (min-width: 1200px) {
+    .issue-page { display: grid; grid-template-columns: 160px minmax(0, 680px) 260px; gap: 24px; align-items: start; }
+    .issue-head, .issue-picks, .extra-brief, .issue-review, .issue-nav { grid-column: 1 / -1; }
+    .issue-toc { position: sticky; top: 80px; display: grid; margin: 0; }
+    .issue-body { grid-column: 2; }
+    .spark-card { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 0 16px; }
+    .spark-card > :not(.spark-refs-block) { grid-column: 1; }
+    .spark-refs-block { grid-column: 2; grid-row: 1 / span 8; margin-top: 0; }
+    .spark-refs-block .is-extra, .refs-more { display: revert; }
   }
-
-  .day-body > h1 { display: none; }
-  .day-body > h2 {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    margin: 6rem 0 2rem;
-    padding: 1.5rem 0 1.5rem 1.5rem;
-    border-left: 2px solid var(--signal);
-    border-bottom: 1px solid var(--border);
-    scroll-margin-top: 6rem;
-  }
-  .day-body > h2:first-of-type { margin-top: 4rem; }
-  .collision-label {
-    color: var(--signal);
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-  }
-  .collision-title {
-    max-width: 30ch;
-    font-family: var(--font-serif);
-    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
-    font-weight: 700;
-    line-height: 1.6;
-    letter-spacing: -0.02em;
-  }
-  .collision-constraint {
-    max-width: 62ch;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-    font-weight: 400;
-    line-height: 1.85;
-  }
-  .collision-constraint::before { content: '约束 / '; color: var(--cyan); font-family: var(--font-mono); font-size: 0.8125rem; }
-
-  .day-body > h3 { margin: 2rem 0 0.75rem; color: var(--signal); font-family: var(--font-serif); font-size: 1.15rem; }
-  .day-body p { margin: 1rem 0; }
-  .day-body ul, .day-body ol { margin: 1rem 0 1rem 1.35rem; }
-  .day-body li { margin: 0.4rem 0; }
-  .day-body blockquote {
-    margin: 1.5rem 0;
-    padding: 0.25rem 0 0.25rem 1.25rem;
-    border-left: 1px solid var(--border-strong);
-    color: var(--text-muted);
-    font-family: var(--font-serif);
-  }
-  .day-body hr { margin: 3rem 0; border: 0; border-top: 1px solid var(--border); }
-
-  .day-body .day-summary {
-    margin: 0 0 1.5rem;
-    padding: 0 1.25rem;
-    border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
-  }
-  .day-body .day-summary summary {
-    position: relative;
-    padding: 1.1rem 2rem 1.1rem 0;
-    color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    letter-spacing: 0.06em;
-    cursor: pointer;
-    list-style: none;
-  }
-  .day-body .day-summary summary::-webkit-details-marker { display: none; }
-  .day-body .day-summary summary::after { content: '+'; position: absolute; right: 0; color: var(--signal); font-size: 1rem; }
-  .day-body .day-summary[open] summary::after { content: '−'; }
-  .day-body .day-summary[open] summary { border-bottom: 1px solid var(--border); }
-  .day-body .day-summary ul { margin: 0.75rem 0 1.25rem 1rem; color: var(--text-muted); font-size: 0.875rem; }
-  .day-body .day-summary > p { margin: 0.75rem 0 1rem; }
-
-  .day-body section.spark-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    margin: 2rem 0 3.5rem;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--bg-elev) 86%, transparent);
-    box-shadow: var(--shadow-sm);
-    scroll-margin-top: 6rem;
-    transition: border-color 0.25s, box-shadow 0.25s;
-  }
-  .day-body section.spark-card::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    width: 42px;
-    height: 2px;
-    background: var(--signal);
-    z-index: 2;
-  }
-  .day-body section.spark-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
-  .day-body section.spark-card:target { border-color: var(--signal); box-shadow: var(--glow); }
-  .day-body section.spark-card > h3 {
-    order: 0;
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 1.6rem 2.5rem 1.4rem 1.6rem;
-    border-bottom: 1px solid var(--border);
-    color: var(--text);
-  }
-  .day-body .spark-index { color: var(--signal); font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.12em; }
-  .day-body .spark-title { font-family: var(--font-serif); font-size: clamp(1.25rem, 2vw, 1.55rem); font-weight: 700; line-height: 1.65; letter-spacing: -0.02em; }
-  .day-body .spark-anchor { position: absolute; top: 1.35rem; right: 1rem; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; opacity: 0; }
-  .day-body .spark-card:hover .spark-anchor, .day-body .spark-anchor:focus-visible { opacity: 1; }
-  .day-body .spark-anchor:hover { color: var(--signal); }
-
-  .day-body .spark-meta { order: 2; min-width: 0; padding: 1.75rem 2rem 1.6rem; font-size: 1rem; }
-  .day-body .spark-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 1.25rem; margin: 0 0 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
-  .day-body .spark-family {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--cyan);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    letter-spacing: 0.04em;
-  }
-  .day-body .spark-family::before { content: '◈'; color: var(--signal); }
-  .day-body .spark-scores { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 0.85rem 1.5rem; }
-  .day-body .score-item { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--font-mono); font-size: 0.8125rem; }
-  .day-body .score-label { color: var(--text-muted); }
-  .day-body .score-track { width: 44px; height: 3px; background: var(--border); }
-  .day-body .score-track i { display: block; height: 100%; background: var(--signal); }
-  .day-body .score-item strong { min-width: 1.75rem; color: var(--text); font-size: 0.875rem; font-weight: 500; text-align: right; }
-
-  .day-body .spark-lede { margin: 0 0 1.5rem; color: var(--text); font-size: 1.0625rem; line-height: 2.05; }
-  .day-body .spark-todo { margin: 0 0 1.25rem; padding: 1.15rem 1.25rem; border-left: 2px solid var(--signal); background: var(--accent-subtle); color: var(--text-muted); font-size: 0.9375rem; line-height: 1.9; }
-  .day-body .todo-label { display: block; margin-bottom: 0.5rem; color: var(--signal); font-family: var(--font-mono); font-size: 0.8125rem; letter-spacing: 0.08em; }
-  .day-body .todo-label::before { content: '↳ '; }
-
-  .day-body .spark-fold { margin: 0; border-top: 1px solid var(--border); }
-  .day-body .spark-fold summary { display: flex; align-items: center; gap: 0.6rem; padding: 1rem 0 0.25rem; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.875rem; letter-spacing: 0.04em; cursor: pointer; list-style: none; }
-  .day-body .spark-fold summary::-webkit-details-marker { display: none; }
-  .day-body .spark-fold summary::before { content: '+'; color: var(--signal); font-size: 0.8rem; }
-  .day-body .spark-fold[open] summary::before { content: '−'; }
-  .day-body .spark-fold summary:hover { color: var(--text); }
-  .day-body .spark-fold .fold-count { color: var(--cyan); }
-  .day-body .spark-fold:not(:has(.spark-refs)) { display: none; }
-  .day-body .spark-refs { display: grid; gap: 0.7rem; margin: 0.75rem 0 0.25rem; padding: 0; list-style: none; counter-reset: ref; }
-  .day-body .spark-refs li { position: relative; margin: 0; padding-left: 2rem; color: var(--text-muted); font-size: 0.875rem; line-height: 1.85; counter-increment: ref; }
-  .day-body .spark-refs li::before { content: counter(ref, decimal-leading-zero); position: absolute; top: 0.2em; left: 0; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; }
-  .day-body .spark-refs .ref-id { margin-right: 0.4rem; border-bottom: 1px solid var(--border-strong); color: var(--cyan); font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }
-
-  .day-body section.spark-card > .spark-figure { order: 1; margin: 0; border-bottom: 1px solid var(--border); background: #080b0a; }
-  .day-body section.spark-card .spark-figure img { width: 100%; height: auto; max-height: min(72vh, 760px); display: block; margin: 0; border: 0; object-fit: contain; cursor: zoom-in; filter: saturate(0.9); transition: filter 0.3s; }
-  .day-body section.spark-card .spark-figure img:hover { filter: saturate(1); }
-
-  .day-body .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin: 2rem 0; }
-  .day-body .gallery figure { margin: 0; border: 1px solid var(--border); background: var(--bg-elev); }
-  .day-body .gallery img { width: 100%; height: auto; display: block; margin: 0; object-fit: contain; cursor: zoom-in; }
-  .day-body .gallery figcaption { padding: 0.85rem 1rem; color: var(--text-muted); font-size: 0.875rem; }
-  .day-body section.spark-card blockquote { margin: 1rem 1.6rem; }
-
-  .image-viewer {
-    width: min(94vw, 1400px);
-    max-width: none;
-    height: 92vh;
-    max-height: none;
-    padding: 3.5rem 1rem 1rem;
-    overflow: hidden;
-    border: 1px solid var(--border-strong);
-    background: #080b0a;
-    color: #e7ede4;
-  }
-  .image-viewer::backdrop { background: rgba(2, 5, 3, 0.88); backdrop-filter: blur(10px); }
-  .image-viewer img { width: 100%; height: calc(100% - 2rem); display: block; object-fit: contain; }
-  .image-viewer p { height: 2rem; overflow: hidden; color: #9aa89d; font-size: 0.75rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-  .viewer-close { position: absolute; top: 0.75rem; right: 1rem; border: 0; background: none; color: #9aa89d; font-family: var(--font-mono); font-size: 0.8125rem; cursor: pointer; }
-  .viewer-close span { margin-left: 0.5rem; color: #cefa67; font-size: 1.1rem; }
-  .viewer-close:hover { color: #fff; }
-
-  @media (max-width: 600px) {
-    .day-body > h2 { margin-top: 4.5rem; padding-left: 1rem; }
-    .day-body section.spark-card { margin-bottom: 2.5rem; }
-    .day-body section.spark-card > h3 { padding: 1.35rem 2rem 1.2rem 1.2rem; }
-    .day-body .spark-meta { padding: 1.25rem 1.2rem; }
-    .day-body .spark-tags { align-items: flex-start; flex-direction: column; gap: 0.8rem; }
-    .day-body .spark-scores { justify-content: flex-start; }
-    .day-body .spark-anchor { opacity: 0.6; }
-    .day-body .spark-lede { font-size: 1rem; }
-    .day-body section.spark-card .spark-figure img { max-height: 72vh; }
-    .image-viewer { width: 100vw; height: 100dvh; border: 0; }
-  }
-</style>
-
-<style>
-  .read-progress { position: fixed; top: 0; right: 0; left: 0; z-index: 200; height: 2px; transform: scaleX(0); transform-origin: left; background: var(--signal); box-shadow: 0 0 8px var(--signal); }
-  .day { padding-top: 2rem; }
-  .back-link { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: clamp(3.5rem, 7vw, 6rem); color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; }
-  .back-link a { color: var(--text-muted); }
-  .back-link a span { margin-right: 0.4rem; color: var(--signal); }
-  .back-link a:hover { color: var(--text); }
-  .day-head { padding-bottom: 3rem; border-bottom: 1px solid var(--border); }
-  .issue-status { display: flex; align-items: center; gap: 0.6rem; color: var(--signal); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; }
-  .issue-status i { width: 5px; height: 5px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 10px var(--signal); }
-  .issue-status span { margin-left: auto; color: var(--text-dim); }
-  .day-head h1 { display: flex; align-items: baseline; margin-top: 1rem; font-family: var(--font-display); font-size: clamp(4rem, 11vw, 9.5rem); font-weight: 400; line-height: 1; letter-spacing: -0.075em; white-space: nowrap; }
-  .day-head h1 strong { color: var(--signal); font-weight: 400; }
-  .day-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; margin-top: 2.25rem; }
-  .day-intro > p { color: var(--text-muted); font-family: var(--font-serif); font-size: 0.9375rem; line-height: 1.9; }
-  .day-intro dl { display: flex; gap: clamp(1.5rem, 4vw, 3.5rem); }
-  .day-intro dl div { display: flex; flex-direction: column-reverse; }
-  .day-intro dt { color: var(--text-dim); font-size: 0.75rem; }
-  .day-intro dd { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.2; }
-
-  .day-shell { display: grid; grid-template-columns: 240px minmax(0, 820px); justify-content: center; gap: clamp(2.5rem, 5vw, 5rem); padding-top: 2.5rem; }
-  .day-aside { align-self: start; position: sticky; top: 100px; padding-top: 0.25rem; }
-  .toc-kicker { margin-bottom: 1rem; color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; }
-  .toc-list { display: flex; flex-direction: column; gap: 0; list-style: none; }
-  .toc-list li { border-top: 1px solid var(--border); }
-  .toc-list li:last-child { border-bottom: 1px solid var(--border); }
-  .toc-list a { position: relative; display: grid; grid-template-columns: 22px 1fr; gap: 0.6rem; padding: 1.2rem 0; color: var(--text-muted); }
-  .toc-list a::before { content: ''; position: absolute; top: 0; bottom: 0; left: -0.75rem; width: 2px; transform: scaleY(0); background: var(--signal); transition: transform 0.2s; }
-  .toc-list a:hover, .toc-list a.active { color: var(--text); }
-  .toc-list a.active::before { transform: scaleY(1); }
-  .toc-num { padding-top: 0.15rem; color: var(--signal); font-family: var(--font-mono); font-size: 0.75rem; }
-  .toc-text { display: flex; flex-direction: column; gap: 0.3rem; }
-  .toc-text strong { font-size: 0.875rem; font-weight: 500; line-height: 1.7; }
-  .toc-text i { color: var(--cyan); font-family: var(--font-mono); font-size: 0.75rem; font-style: normal; }
-  .toc-constraint { grid-column: 2; display: -webkit-box; margin-top: 0.25rem; overflow: hidden; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.8; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-  .aside-note { margin-top: 2rem; }
-  .aside-note span { color: var(--text-dim); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.1em; }
-  .aside-note p { margin-top: 0.6rem; color: var(--text-muted); font-size: 0.8125rem; line-height: 1.9; }
-
-  .day-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 6rem; border: 1px solid var(--border); background: var(--border); }
-  .day-nav-link { display: flex; flex-direction: column; gap: 0.75rem; min-height: 160px; padding: 1.75rem; background: var(--bg-elev); color: var(--text); transition: background 0.2s; }
-  .day-nav-link.next { text-align: right; }
-  .day-nav-link:hover { background: var(--accent-subtle); color: var(--text); }
-  .nav-kicker { color: var(--signal); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; }
-  .nav-title { max-width: 28ch; font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; line-height: 1.65; }
-  .day-nav-link.next .nav-title { align-self: flex-end; }
-  .day-nav-spacer { background: var(--bg-elev); }
-
-  @media (max-width: 980px) {
-    .day-shell { display: block; }
-    .day-aside { position: static; padding: 0 0 1.5rem; }
-    .toc-list { flex-direction: row; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
-    .toc-list li { min-width: 240px; flex: 1; border-bottom: 0; }
-    .toc-list a { height: 100%; padding: 1rem; border-right: 1px solid var(--border); }
-    .toc-list a::before { display: none; }
-    .toc-list a.active { background: var(--accent-subtle); }
-    .toc-constraint { -webkit-line-clamp: 2; }
-    .aside-note { display: none; }
-    .day-body { max-width: 820px; margin-inline: auto; }
-  }
-
-  @media (max-width: 640px) {
-    .day { padding-top: 1.5rem; }
-    .back-link { margin-bottom: 3rem; }
-    .back-link > span { display: none; }
-    .issue-status { font-size: 0.75rem; }
-    .issue-status span { display: none; }
-    .day-head h1 { font-size: clamp(3.2rem, 17vw, 5.5rem); }
-    .day-intro { align-items: flex-start; flex-direction: column; }
-    .day-intro dl { width: 100%; justify-content: space-between; }
-    .day-head { padding-bottom: 2rem; }
-    .day-shell { padding-top: 1.25rem; }
-    .toc-list li { min-width: 230px; }
-    .day-nav { grid-template-columns: 1fr; margin-top: 4rem; }
-    .day-nav-link { min-height: 0; padding: 1.4rem; }
-    .day-nav-link.next { text-align: left; }
-    .day-nav-link.next .nav-title { align-self: flex-start; }
-    .day-nav-spacer { display: none; }
+  @media (max-width: 800px) {
+    .issue-picks, .issue-nav { grid-template-columns: 1fr; }
+    .spark-plate.pending { max-height: 200px; }
   }
 </style>
