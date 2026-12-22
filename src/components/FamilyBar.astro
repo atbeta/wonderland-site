@@ -1,0 +1,36 @@
+---
+import { FAMILIES, resolveFamily } from '../data/families';
+
+interface Props {
+  counts: Record<string, number>;
+}
+
+const { counts } = Astro.props;
+const token: Record<string, string> = {
+  同构: 'var(--family-iso)',
+  方法论: 'var(--family-method)',
+  文化隐喻: 'var(--family-metaphor)',
+  '装置/原型': 'var(--family-device)',
+  声化: 'var(--family-sonic)',
+};
+const entries = Object.entries(counts)
+  .filter(([, count]) => count > 0)
+  .map(([name, count]) => ({ ...resolveFamily(name === 'other' ? null : name), name, count }))
+  .sort((a, b) => (FAMILIES[a.name]?.order ?? 99) - (FAMILIES[b.name]?.order ?? 99));
+const total = entries.reduce((sum, item) => sum + item.count, 0) || 1;
+---
+
+<div class="family-bar">
+  <div class="family-bar-track" role="img" aria-label="族分布">
+    {entries.map((item) => (
+      <span style={`width:${(item.count / total) * 100}%;background:${token[item.name] || 'var(--ink-3)'}`}></span>
+    ))}
+  </div>
+  <div class="family-bar-legend">
+    {entries.map((item) => (
+      <span class="family-tag" style={`--family-color:${token[item.name] || 'var(--ink-3)'}`}>
+        <i></i>{item.label} {item.count}
+      </span>
+    ))}
+  </div>
+</div>

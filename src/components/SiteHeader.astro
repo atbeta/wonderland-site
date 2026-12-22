@@ -1,0 +1,42 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+
+const path = Astro.url.pathname;
+const items = [
+  { href: '/', label: '本期', match: (p: string) => p === '/' },
+  { href: '/issues/', label: '往期', match: (p: string) => p.startsWith('/issues') },
+  { href: '/fields/', label: '领域', match: (p: string) => p.startsWith('/fields') },
+  { href: '/sparks/', label: '火花', match: (p: string) => p.startsWith('/sparks') },
+  { href: '/about/', label: '关于', match: (p: string) => p.startsWith('/about') },
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <strong>Wonderland</strong>
+      <small>跨域灵感期刊</small>
+    </a>
+
+    <nav class="nav-desktop" aria-label="主导航">
+      {items.map((item) => (
+        <a href={item.href} aria-current={item.match(path) ? 'page' : undefined}>{item.label}</a>
+      ))}
+    </nav>
+
+    <details class="nav-mobile">
+      <summary class="menu-toggle">菜单</summary>
+      <nav class="nav-mobile-panel" aria-label="手机导航">
+        {items.map((item) => (
+          <a href={item.href} aria-current={item.match(path) ? 'page' : undefined}>{item.label}</a>
+        ))}
+      </nav>
+    </details>
+
+    <div class="header-actions">
+      <button type="button" data-search-open aria-label="搜索">搜索</button>
+      <button type="button" data-random-spark aria-label="随机抽一枚">抽一枚</button>
+      <ThemeToggle />
+    </div>
+  </div>
+</header>

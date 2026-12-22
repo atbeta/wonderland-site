@@ -1,0 +1,37 @@
+---
+import type { Field } from '../lib/issues';
+
+interface Props {
+  a: Field;
+  b: Field;
+  groupId?: string;
+  size: 'xs' | 'sm' | 'md' | 'lg';
+  href?: string;
+}
+
+const { a, b, groupId, size, href } = Astro.props;
+const px = { xs: 24, sm: 40, md: 72, lg: 120 }[size];
+const compact = size === 'xs' || size === 'sm';
+const labelA = compact ? [...a.short][0] : a.short;
+const labelB = compact ? [...b.short][0] : b.short;
+const aria = `${a.name} × ${b.name}`;
+const fontSize = { xs: 9, sm: 11, md: 14, lg: 20 }[size];
+---
+
+{href ? (
+  <a class={`seal seal-${size}`} href={href} style={`width:${px}px;height:${px}px;font-size:${fontSize}px`} role="img" aria-label={aria}>
+    {groupId && <span class="seal-id">{groupId}</span>}
+    <span class="seal-a">{labelA}</span>
+    <span class="seal-rule" aria-hidden="true"></span>
+    <span class="seal-x" aria-hidden="true">×</span>
+    <span class="seal-b">{labelB}</span>
+  </a>
+) : (
+  <span class={`seal seal-${size}`} style={`width:${px}px;height:${px}px;font-size:${fontSize}px`} role="img" aria-label={aria}>
+    {groupId && <span class="seal-id">{groupId}</span>}
+    <span class="seal-a">{labelA}</span>
+    <span class="seal-rule" aria-hidden="true"></span>
+    <span class="seal-x" aria-hidden="true">×</span>
+    <span class="seal-b">{labelB}</span>
+  </span>
+)}

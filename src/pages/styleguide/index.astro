@@ -1,0 +1,82 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CollisionSeal from '../../components/CollisionSeal.astro';
+import IssueCover from '../../components/IssueCover.astro';
+import SparkRow from '../../components/SparkRow.astro';
+import FamilyBar from '../../components/FamilyBar.astro';
+import { getIssues } from '../../lib/issues';
+import { FIELDS } from '../../data/fields';
+
+const issues = await getIssues();
+const latest = issues[0];
+const sampleGroups = latest.groups.slice(0, 3);
+const longest = [...FIELDS].sort((a, b) => b.name.length - a.name.length)[0];
+const longestField = { name: longest.name, slug: longest.slug, short: longest.short, count: 0 };
+const sizes = ['xs', 'sm', 'md', 'lg'] as const;
+---
+
+<BaseLayout title="样式指南 — Wonderland" description="珍奇柜设计系统样式指南" noindex>
+  <div class="container" style="padding: 32px 0 64px; display:grid; gap:48px;">
+    <header>
+      <p style="color:var(--ink-3);font-size:0.8125rem;">STYLEGUIDE</p>
+      <h1 style="font-family:var(--font-serif);font-size:clamp(1.9rem,4.2vw,3.4rem);line-height:1.35;">珍奇柜视觉系统</h1>
+    </header>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">色板</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;">
+        {['paper','paper-2','card','ink','ink-2','ink-3','rule','rule-strong','seal'].map((token) => (
+          <div style="border:1px solid var(--rule);">
+            <div style={`height:64px;background:var(--${token});`}></div>
+            <p style="padding:8px;font-size:0.8125rem;">--{token}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">字号</h2>
+      <p style="font-family:var(--font-serif);font-weight:700;font-size:clamp(1.9rem,4.2vw,3.4rem);line-height:1.35;">封面大标题</p>
+      <p style="font-family:var(--font-news);font-size:clamp(3rem,8vw,6rem);line-height:1;">12.19</p>
+      <p style="font-family:var(--font-serif);font-weight:700;font-size:clamp(1.5rem,2.6vw,2rem);">章标题</p>
+      <p style="font-family:var(--font-serif);font-weight:700;font-size:clamp(1.3rem,2vw,1.65rem);">火花标题</p>
+      <p style="font-family:var(--font-serif);font-size:1.0625rem;line-height:1.95;">连接点正文用宋体，行高 1.95。</p>
+      <p>普通正文用系统无衬线。</p>
+      <p style="font-size:0.8125rem;color:var(--ink-3);">元信息</p>
+      <p style="font-family:var(--font-mono);font-size:0.75rem;letter-spacing:0.06em;">WL-20261219-01</p>
+    </section>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">碰撞印</h2>
+      {sampleGroups.map((group) => (
+        <div style="display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-bottom:24px;">
+          {sizes.map((size) => (
+            <CollisionSeal a={group.a} b={group.b} groupId={group.id} size={size} />
+          ))}
+        </div>
+      ))}
+      <p style="margin-bottom:8px;color:var(--ink-3);font-size:0.8125rem;">最长领域名</p>
+      <CollisionSeal a={longestField} b={sampleGroups[0].b} size="lg" />
+    </section>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">往期封面</h2>
+      <div style="display:grid;gap:16px;">
+        {issues.slice(0, 2).map((issue) => <IssueCover issue={issue} />)}
+      </div>
+    </section>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">火花行</h2>
+      {latest.sparks.slice(0, 4).map((spark) => {
+        const group = latest.groups.find((item) => item.id === spark.groupId) || latest.groups[0];
+        return <SparkRow spark={spark} href={`/days/${latest.slug}/#spark-${spark.n}`} a={group.a} b={group.b} />;
+      })}
+    </section>
+
+    <section>
+      <h2 style="font-family:var(--font-serif);margin-bottom:16px;">族分布</h2>
+      <FamilyBar counts={latest.familyCounts} />
+    </section>
+  </div>
+</BaseLayout>

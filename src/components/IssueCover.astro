@@ -1,0 +1,29 @@
+---
+import type { Issue } from '../lib/issues';
+import CollisionSeal from './CollisionSeal.astro';
+
+interface Props {
+  issue: Issue;
+}
+
+const { issue } = Astro.props;
+const [, month, day] = issue.date.split('-');
+const top = [...issue.sparks].sort((a, b) => (b.scores.surprise || 0) - (a.scores.surprise || 0) || a.n - b.n)[0];
+const title = issue.highlightShort || top?.title || issue.date;
+const thumb = issue.sparks.find((spark) => spark.image)?.image;
+---
+
+<a class="issue-cover" href={`/days/${issue.slug}/`}>
+  <div>
+    <p class="issue-no">第 {issue.no} 期</p>
+    <p class="issue-date"><strong>{month}.{day}</strong><span>{issue.date.slice(0, 4)}</span></p>
+    <h3>{title}</h3>
+    <div class="issue-seals">
+      {issue.groups.slice(0, 3).map((group) => (
+        <CollisionSeal a={group.a} b={group.b} size="sm" />
+      ))}
+    </div>
+    <p class="issue-meta">{issue.sparks.length} 火花 · {issue.imageCount} 图版</p>
+  </div>
+  {thumb && <img class="issue-thumb" src={thumb} alt="" width="96" height="64" loading="lazy" />}
+</a>

@@ -1,0 +1,34 @@
+---
+import type { Field, Spark } from '../lib/issues';
+import { resolveFamily } from '../data/families';
+import CollisionSeal from './CollisionSeal.astro';
+
+interface Props {
+  spark: Spark;
+  href: string;
+  a: Field;
+  b: Field;
+}
+
+const { spark, href, a, b } = Astro.props;
+const family = resolveFamily(spark.family);
+const token: Record<string, string> = {
+  同构: 'var(--family-iso)',
+  方法论: 'var(--family-method)',
+  文化隐喻: 'var(--family-metaphor)',
+  '装置/原型': 'var(--family-device)',
+  声化: 'var(--family-sonic)',
+};
+---
+
+<a class="spark-row" href={href}>
+  <CollisionSeal a={a} b={b} size="xs" />
+  <span class="spark-n">#{String(spark.n).padStart(2, '0')}</span>
+  <span class="spark-title">{spark.title}</span>
+  <span class="family-tag" style={`--family-color:${token[family.label] || 'var(--ink-3)'}`}>
+    <i></i>{family.label}
+  </span>
+  <span class="spark-score">{spark.scores.surprise ?? '—'}</span>
+  {spark.picks.includes('hands-on') && <span class="pick-badge">可动手</span>}
+  {spark.picks.includes('longform') && <span class="pick-badge">值得长文</span>}
+</a>

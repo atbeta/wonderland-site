@@ -1,0 +1,16 @@
+---
+import { getSiteStats } from '../lib/issues';
+
+const stats = await getSiteStats();
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p>{stats.issues} 期 · {stats.sparks} 火花 · {stats.fields} 领域</p>
+    <nav aria-label="页脚导航">
+      <a href="/rss.xml">RSS</a>
+      ·
+      <a href="https://github.com/atbeta/wonderland-site" target="_blank" rel="noopener">源码</a>
+    </nav>
+  </div>
+</footer>
