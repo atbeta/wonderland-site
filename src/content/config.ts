@@ -32,6 +32,14 @@ const days = defineCollection({
     cards: z.array(sparkCard).min(1),
     card_count: z.number().optional(),
     image_count: z.number().optional(),
+    highlight: z.string().optional(),
+    review: z.string().optional(),
+    picks: z
+      .object({
+        handsOn: z.array(z.object({ n: z.number(), text: z.string() })),
+        longform: z.array(z.object({ n: z.number(), text: z.string() })),
+      })
+      .optional(),
   }),
 });
 

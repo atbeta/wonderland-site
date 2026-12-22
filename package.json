@@ -6,7 +6,8 @@
     "dev": "astro dev",
     "build": "rm -rf .astro node_modules/.astro && astro build",
     "preview": "astro preview",
-    "sync:archive": "bash scripts/sync-archive.sh"
+    "sync:archive": "bash scripts/sync-archive.sh",
+    "audit:content": "node scripts/audit-content.mjs"
   },
   "dependencies": {
     "astro": "^4.16.0"

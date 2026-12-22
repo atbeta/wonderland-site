@@ -1,13 +1,13 @@
 // remark plugin: day-level structural cleanup of the archive body.
 //
-// 1) Drop the "本期约束" blockquote — the day page TOC already lists every
-//    group together with its constraint, so the blockquote is a third repeat.
-// 2) Fold the "速览（30 秒）" section into a <details> block: a summary for
-//    returning readers, not something every reader needs expanded.
+// 1) Opening 本期约束 blockquote: drop the constraint line and the following
+//    组合清单 lines; keep remaining preface lines (highlight / review / 命中).
+// 2) Drop the entire 速览 section — structured picks and brief items are
+//    rendered from the data layer.
 // 3) Drop empty "## 火花板" headings left over from the archive template.
-// 4) Drop the trailing "## 元数据" section (search queries, 族分布统计,
-//    本期回顾): generation workflow, not reader content. It is the last h2
-//    of every archive file, so everything from that heading on goes away.
+// 4) Drop trailing issue-level 本期亮点 / 本期回顾 blockquotes that sit
+//    outside a collision group; the data layer already captured them.
+// 5) Truncate from the trailing "## 元数据" heading on.
 
 function textOf(node) {
   if (!node) return '';
@@ -17,49 +17,104 @@ function textOf(node) {
 }
 
 function escapeHtml(s) {
-  return s
+  return String(s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function prefaceKind(text) {
+  if (/本期亮点/.test(text)) return 'highlight';
+  if (/本期回顾/.test(text)) return 'review';
+  return '';
+}
+
+function isConstraintLine(text) {
+  return /本期约束/.test(text);
+}
+
+function isGroupListLine(text) {
+  return /^组合\s*[0-9A-Za-z]+\s*[:：]/.test(text.trim());
+}
+
+function blockquoteLines(node) {
+  const lines = [];
+  for (const child of node.children || []) {
+    const raw = textOf(child).trim();
+    if (!raw) continue;
+    for (const line of raw.split(/\n+/)) {
+      const trimmed = line.trim();
+      if (trimmed) lines.push(trimmed);
+    }
+  }
+  return lines;
+}
+
+function isGroupHeading(node) {
+  return node?.type === 'heading' && node.depth === 2 && /^组合/.test(textOf(node).trim());
+}
+
+function isIssueLevelNote(nodes, index) {
+  const node = nodes[index];
+  if (node?.type !== 'blockquote') return false;
+  const text = textOf(node);
+  if (!/本期亮点|本期回顾/.test(text)) return false;
+  for (let i = index - 1; i >= 0; i--) {
+    const prev = nodes[i];
+    if (prev.type === 'heading' && prev.depth <= 2) {
+      return !isGroupHeading(prev);
+    }
+    if (prev.type === 'heading' && prev.depth === 3) return true;
+  }
+  return true;
 }
 
 export default function remarkDayStructure() {
   return (tree) => {
     if (!Array.isArray(tree.children)) return;
 
-    // 1) The day-level 本期约束 blockquote (连接点分析 blockquotes stay).
+    const firstH2 = tree.children.findIndex((n) => n.type === 'heading' && n.depth === 2);
     const bq = tree.children.findIndex(
-      (n) => n.type === 'blockquote' && textOf(n).includes('本期约束')
+      (n, i) =>
+        n.type === 'blockquote' &&
+        (firstH2 === -1 || i < firstH2) &&
+        (/本期约束|本期亮点|本期回顾|命中:/.test(textOf(n)))
     );
-    if (bq !== -1) tree.children.splice(bq, 1);
+    if (bq !== -1) {
+      const kept = blockquoteLines(tree.children[bq]).filter(
+        (line) => !isConstraintLine(line) && !isGroupListLine(line)
+      );
+      if (kept.length === 0) {
+        tree.children.splice(bq, 1);
+      } else {
+        const html = [
+          '<div class="issue-preface">',
+          ...kept.map((line) => {
+            const kind = prefaceKind(line);
+            const attr = kind ? ` data-kind="${kind}"` : '';
+            return `<p${attr}>${escapeHtml(line)}</p>`;
+          }),
+          '</div>',
+        ].join('');
+        tree.children[bq] = { type: 'html', value: html };
+      }
+    }
 
-    // 2) Fold 速览 into <details>, keeping everything up to the next h2.
-    const hIdx = tree.children.findIndex(
+    const briefIdx = tree.children.findIndex(
       (n) => n.type === 'heading' && n.depth === 2 && /速览/.test(textOf(n))
     );
-    if (hIdx !== -1) {
+    if (briefIdx !== -1) {
       let end = tree.children.length;
-      for (let i = hIdx + 1; i < tree.children.length; i++) {
+      for (let i = briefIdx + 1; i < tree.children.length; i++) {
         const n = tree.children[i];
         if (n.type === 'heading' && n.depth <= 2) {
           end = i;
           break;
         }
       }
-      const summaryText = textOf(tree.children[hIdx]).trim() || '速览';
-      tree.children = [
-        ...tree.children.slice(0, hIdx),
-        {
-          type: 'html',
-          value: `<details class="day-summary"><summary>${escapeHtml(summaryText)}</summary>`,
-        },
-        ...tree.children.slice(hIdx + 1, end),
-        { type: 'html', value: '</details>' },
-        ...tree.children.slice(end),
-      ];
+      tree.children.splice(briefIdx, end - briefIdx);
     }
 
-    // 3) 火花板 headings carry no content before the next heading — drop them.
     for (let i = tree.children.length - 1; i >= 0; i--) {
       const n = tree.children[i];
       if (n.type !== 'heading' || n.depth !== 2 || textOf(n).trim() !== '火花板') continue;
@@ -75,7 +130,10 @@ export default function remarkDayStructure() {
       if (empty) tree.children.splice(i, 1);
     }
 
-    // 4) Truncate from the trailing 元数据 heading on.
+    for (let i = tree.children.length - 1; i >= 0; i--) {
+      if (isIssueLevelNote(tree.children, i)) tree.children.splice(i, 1);
+    }
+
     const metaIdx = tree.children.findIndex(
       (n) => n.type === 'heading' && n.depth === 2 && textOf(n).trim() === '元数据'
     );
