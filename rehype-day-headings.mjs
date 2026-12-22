@@ -83,7 +83,7 @@ export default function rehypeDayHeadings() {
             `<header class="chapter" id="collision-${n}">` +
               sealHtml(a, b, 'lg', id) +
               `<div><p class="chapter-kicker">组合 ${escapeHtml(id)}</p>` +
-              `<h2>${escapeHtml(a.name)} × ${escapeHtml(b.name)}</h2>` +
+              `<h2><a class="field-link" href="/fields/${encodeURI(a.slug)}/">${escapeHtml(a.name)}</a> × <a class="field-link" href="/fields/${encodeURI(b.slug)}/">${escapeHtml(b.name)}</a></h2>` +
               (constraint ? `<p class="chapter-constraint">${escapeHtml(constraint)}</p>` : '') +
               `</div></header>`
           );
@@ -149,7 +149,7 @@ export default function rehypeDayHeadings() {
             raw(
               `<h3 class="spark-title">${escapeHtml(title)}<a class="spark-anchor" href="#spark-${n}" aria-label="链接到火花 ${n}">#</a></h3>`
             ),
-            raw(`<p class="spark-origin">采自 ${escapeHtml(a.name)} × ${escapeHtml(b.name)}</p>`),
+            raw(`<p class="spark-origin">采自 <a class="field-link" href="/fields/${encodeURI(a.slug)}/">${escapeHtml(a.name)}</a> × <a class="field-link" href="/fields/${encodeURI(b.slug)}/">${escapeHtml(b.name)}</a></p>`),
             raw(plate),
             lede ? raw(`<p class="spark-lede">${lede}</p>`) : null,
             todo ? raw(`<p class="spark-todo">${todo}</p>`) : null,

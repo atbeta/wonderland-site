@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SparkRow from '../../components/SparkRow.astro';
+import FamilyBar from '../../components/FamilyBar.astro';
+import { getFields, getIssues } from '../../lib/issues';
+
+export async function getStaticPaths() {
+  const fields = await getFields();
+  return fields.map((field) => ({
+    params: { slug: field.slug },
+    props: { field },
+  }));
+}
+
+const { field } = Astro.props;
+const issues = await getIssues();
+const familyCounts: Record<string, number> = {};
+for (const occurrence of field.occurrences) {
+  const issue = issues.find((item) => item.slug === occurrence.issue);
+  for (const n of occurrence.sparkNs) {
+    const spark = issue?.sparks.find((item) => item.n === n);
+    const key = spark?.family || 'other';
+    familyCounts[key] = (familyCounts[key] || 0) + 1;
+  }
+}
+---
+
+<BaseLayout title={`${field.name} — Wonderland`} description={`${field.name} 在 Wonderland 中出现 ${field.count} 次`}>
+  <div class="container field-page">
+    <p class="kicker">领域</p>
+    <h1>{field.name}</h1>
+    <p class="meta">{field.count} 次 · {field.firstDate} 至 {field.lastDate}</p>
+    <FamilyBar counts={familyCounts} />
+
+    <section>
+      <h2>撞过的领域</h2>
+      <ul class="partners">
+        {field.partners.map((partner) => (
+          <li><a href={`/fields/${partner.field.slug}/`}>{partner.field.name}</a> · {partner.count}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section>
+      <h2>时间线</h2>
+      {field.occurrences.map((occurrence) => {
+        const issue = issues.find((item) => item.slug === occurrence.issue);
+        return (
+          <article class="occurrence">
+            <p><a href={`/days/${occurrence.issue}/#collision-${occurrence.groupIndex}`}>{occurrence.date}</a> × {occurrence.other.name}</p>
+            <p class="constraint">{occurrence.constraint}</p>
+            {issue && occurrence.sparkNs.map((n) => {
+              const spark = issue.sparks.find((item) => item.n === n);
+              const group = issue.groups.find((item) => item.index === occurrence.groupIndex) || issue.groups[0];
+              return spark ? <SparkRow spark={spark} href={`/days/${issue.slug}/#spark-${spark.n}`} a={group.a} b={group.b} /> : null;
+            })}
+          </article>
+        );
+      })}
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .field-page { padding: 32px 0 64px; display: grid; gap: 32px; }
+  h1, h2 { font-family: var(--font-serif); }
+  .kicker, .meta, .constraint { color: var(--ink-3); font-size: 0.8125rem; }
+  .partners { padding-left: 1.2em; }
+  .occurrence { padding: 16px 0; border-top: 1px solid var(--rule); }
+</style>
