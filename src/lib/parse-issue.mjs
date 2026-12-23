@@ -36,20 +36,57 @@ function takeSentence(text) {
   };
 }
 
+function takeClause(text) {
+  const src = String(text || '').trim();
+  const m = src.match(/。|！|？|；/);
+  if (!m) return { sentence: src, rest: '' };
+  return {
+    sentence: src.slice(0, m.index).trim(),
+    rest: src.slice(m.index + 1).trim(),
+  };
+}
+
+const FRAME_LEAD_RE =
+  /^(?:三组|三条约束|三个约束|本期|这一期|这一夜|组合\s*[0-9A-Ca-c]|补跑\b)/;
+
+function clipTitle(text, max = 60) {
+  const chars = [...String(text || '').trim()];
+  if (chars.length <= max) return chars.join('');
+  const window = chars.slice(0, max).join('');
+  const cut = Math.max(
+    window.lastIndexOf('，'),
+    window.lastIndexOf('、'),
+    window.lastIndexOf('：'),
+    window.lastIndexOf('；'),
+  );
+  return `${(cut >= 16 ? window.slice(0, cut) : window).trim()}…`;
+}
+
+function stripOpsLead(text) {
+  return String(text || '')
+    .replace(/^补跑\s*\d{4}-\d{2}-\d{2}（[^）]*）[。.\s]*/, '')
+    .trim();
+}
+
 export function makeHighlightShort(highlight) {
   if (!highlight) return undefined;
-  let { sentence, rest } = takeSentence(highlight);
-  if ([...sentence].length < 12 && rest) {
-    const next = takeSentence(rest);
-    sentence = `${sentence}${sentence && next.sentence ? '。' : ''}${next.sentence}`.trim();
+  let text = stripOpsLead(highlight);
+  const dash = text.indexOf('——');
+  if (dash > 0) {
+    const lead = text.slice(0, dash).trim();
+    const rest = text.slice(dash + 2).trim();
+    const leadIsFrame = FRAME_LEAD_RE.test(lead) && !/[。！？；]/.test(lead) && [...lead].length <= 28;
+    if (rest && leadIsFrame) text = rest;
   }
-  const chars = [...sentence];
-  if (chars.length > 60) {
-    const window = chars.slice(0, 60).join('');
-    const cut = Math.max(window.lastIndexOf('，'), window.lastIndexOf('、'), window.lastIndexOf('：'));
-    sentence = (cut > 0 ? window.slice(0, cut) : window).trim() + '…';
+
+  let { sentence, rest } = takeClause(text);
+  if (FRAME_LEAD_RE.test(sentence) && rest) {
+    const next = takeClause(rest);
+    if (next.sentence) sentence = next.sentence;
   }
-  return sentence || undefined;
+
+  sentence = sentence.replace(/[。！？；]+$/g, '').trim();
+  return clipTitle(sentence, 60) || undefined;
 }
 
 function extractLabeled(text, kind) {
